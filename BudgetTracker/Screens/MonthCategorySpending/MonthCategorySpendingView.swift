@@ -36,22 +36,33 @@ struct MonthCategorySpendingView: View {
                 .listRowBackground(Color.clear)
             }
 
-            Section {
-                if viewModel.transactions.isEmpty {
+            if viewModel.transactions.isEmpty {
+                Section {
                     Text("No transactions") // TODO: Localize
                         .foregroundStyle(Color.textSecondary)
-                } else {
-                    ForEach(viewModel.transactions, id: \.self) { transaction in
-                        TransactionListCell(
-                            transaction: transaction,
-                            category: viewModel.category,
-                            currency: viewModel.currency
+                }
+                .listRowBackground(Color.bgSurface)
+            } else {
+                ForEach(viewModel.transactionsByDate.keys.sorted(by: >), id: \.self) { date in
+                    Section(
+                        header: SectionLabel(
+                            leading: date.formatted("EEE, dd. MMM yyyy"),
+                            trailing: viewModel.calculateMoneySpent(on: date).formatted(.currency(code: viewModel.currency))
                         )
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                    ) {
+                        ForEach(viewModel.transactionsByDate[date] ?? [], id: \.self) { transaction in
+                            TransactionListCell(
+                                transaction: transaction,
+                                category: viewModel.category,
+                                currency: viewModel.currency
+                            )
+                        }
                     }
+                    .listRowBackground(Color.bgSurface)
+                    .listRowSeparatorTint(Color.borderSubtle)
                 }
             }
-            .listRowBackground(Color.bgSurface)
-            .listRowSeparatorTint(Color.borderSubtle)
         }
         .scrollContentBackground(.hidden)
     }

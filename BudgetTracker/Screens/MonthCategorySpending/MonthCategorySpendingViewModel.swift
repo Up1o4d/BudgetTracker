@@ -24,6 +24,11 @@ final class MonthCategorySpendingViewModel {
         transactionsState.data.sorted { $0.date > $1.date }
     }
 
+    /// Transactions keyed by start of day; each day's transactions newest first.
+    var transactionsByDate: [Date: [Transaction]] {
+        Dictionary(grouping: transactions) { Calendar.current.startOfDay(for: $0.date) }
+    }
+
     var totalAmount: Decimal {
         transactionsState.data.reduce(Decimal.zero) { $0 + $1.amount }
     }
@@ -55,6 +60,11 @@ final class MonthCategorySpendingViewModel {
         self.category = category
         self.transactionsProvider = transactionsProvider
         self.appSettings = appSettings
+    }
+
+    func calculateMoneySpent(on date: Date) -> Decimal {
+        guard let transactions = transactionsByDate[date] else { return 0 }
+        return transactions.reduce(Decimal.zero) { $0 + $1.amount }
     }
 
     /// Provider streams never finish, so cancel the observer to terminate it and let the

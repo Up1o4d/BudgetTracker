@@ -74,6 +74,61 @@ struct MonthCategorySpendingViewModelTests {
         #expect(sut.totalAmount == Decimal(string: "25.5"))
     }
 
+    // MARK: - transactionsByDate
+
+    @Test
+    func transactionsByDate_isEmptyWhenNoTransactions() async {
+        await sut.loadData()
+        await waitUntil { sut.viewLoadingState == .idle }
+        #expect(sut.transactionsByDate.isEmpty)
+    }
+
+    @Test
+    func transactionsByDate_groupsByStartOfDayNewestFirst() async throws {
+        let secondDay = try #require(Calendar.current.date(byAdding: .day, value: 1, to: dateInMonth))
+        let firstDayMorning = Transaction(id: "1", amount: 10, vendor: "A", categoryId: Category.groceries.id, date: dateInMonth.addingTimeInterval(3600))
+        let firstDayEvening = Transaction(id: "2", amount: 5.5, vendor: "B", categoryId: Category.groceries.id, date: dateInMonth.addingTimeInterval(7200))
+        let secondDayTransaction = Transaction(id: "3", amount: 20, vendor: "C", categoryId: Category.groceries.id, date: secondDay.addingTimeInterval(3600))
+        transactionsProvider.stubbedTransactions = [firstDayMorning, secondDayTransaction, firstDayEvening]
+
+        await sut.loadData()
+        await waitUntil { sut.transactions.count == 3 }
+        #expect(sut.transactionsByDate == [
+            secondDay: [secondDayTransaction],
+            dateInMonth: [firstDayEvening, firstDayMorning],
+        ])
+    }
+
+    // MARK: - calculateMoneySpent(on:)
+
+    @Test
+    func calculateMoneySpent_sumsTransactionsOnThatDay() async throws {
+        let secondDay = try #require(Calendar.current.date(byAdding: .day, value: 1, to: dateInMonth))
+        transactionsProvider.stubbedTransactions = [
+            Transaction(id: "1", amount: 10, vendor: "A", categoryId: Category.groceries.id, date: dateInMonth.addingTimeInterval(3600)),
+            Transaction(id: "2", amount: 5.5, vendor: "B", categoryId: Category.groceries.id, date: dateInMonth.addingTimeInterval(7200)),
+            Transaction(id: "3", amount: 20, vendor: "C", categoryId: Category.groceries.id, date: secondDay.addingTimeInterval(3600)),
+        ]
+        let firstDayTotal = try #require(Decimal(string: "15.5"))
+
+        await sut.loadData()
+        await waitUntil { sut.transactions.count == 3 }
+        #expect(sut.calculateMoneySpent(on: dateInMonth) == firstDayTotal)
+        #expect(sut.calculateMoneySpent(on: secondDay) == 20)
+    }
+
+    @Test
+    func calculateMoneySpent_returnsZeroForDayWithoutTransactions() async throws {
+        let secondDay = try #require(Calendar.current.date(byAdding: .day, value: 1, to: dateInMonth))
+        transactionsProvider.stubbedTransactions = [
+            Transaction(id: "1", amount: 10, vendor: "A", categoryId: Category.groceries.id, date: dateInMonth.addingTimeInterval(3600)),
+        ]
+
+        await sut.loadData()
+        await waitUntil { sut.transactions.count == 1 }
+        #expect(sut.calculateMoneySpent(on: secondDay) == 0)
+    }
+
     // MARK: - loadData() error path
 
     @Test

@@ -59,11 +59,11 @@ struct ActivityView: View {
         List {
             ForEach(viewModel.transactionCategoriesByDate.keys.sorted(by: >), id: \.self) { date in
                 Section(
-                    header: TransactionListSectionHeader(
-                        date: date,
-                        moneySpent: viewModel.calculateMoneySpent(on: date),
-                        currency: viewModel.currency
+                    header: SectionLabel(
+                        leading: date.formatted("EEE, dd. MMM yyyy"),
+                        trailing: viewModel.calculateMoneySpent(on: date).formatted(.currency(code: viewModel.currency))
                     )
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                 ) {
                     ForEach(viewModel.transactionCategoriesByDate[date] ?? [], id: \.transaction) { val in
                         TransactionListCell(
