@@ -8,6 +8,7 @@ final class MonthCategorySpendingViewModel {
 
     private let transactionsProvider: any TransactionsProviderProtocol
     private let appSettings: any AppSettingsProtocol
+    private let router: AppRouter
 
     private var transactionsObserverTask: Task<Void, Never>?
     private var transactionStreamUUID: UUID?
@@ -54,12 +55,18 @@ final class MonthCategorySpendingViewModel {
         month: MonthYear,
         category: Category,
         transactionsProvider: any TransactionsProviderProtocol,
-        appSettings: any AppSettingsProtocol
+        appSettings: any AppSettingsProtocol,
+        router: AppRouter
     ) {
         self.month = month
         self.category = category
         self.transactionsProvider = transactionsProvider
         self.appSettings = appSettings
+        self.router = router
+    }
+
+    func transactionTapped(_ transaction: Transaction) {
+        router.push(AppRoute.transactionDetail(transaction: transaction, category: category), on: .home)
     }
 
     func calculateMoneySpent(on date: Date) -> Decimal {

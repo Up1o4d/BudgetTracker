@@ -52,11 +52,17 @@ struct MonthCategorySpendingView: View {
                         .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                     ) {
                         ForEach(viewModel.transactionsByDate[date] ?? [], id: \.self) { transaction in
-                            TransactionListCell(
-                                transaction: transaction,
-                                category: viewModel.category,
-                                currency: viewModel.currency
-                            )
+                            Button {
+                                viewModel.transactionTapped(transaction)
+                            } label: {
+                                TransactionListCell(
+                                    transaction: transaction,
+                                    category: viewModel.category,
+                                    currency: viewModel.currency
+                                )
+                            }
+                            .contentShape(Rectangle())
+                            .buttonStyle(.plain)
                         }
                     }
                     .listRowBackground(Color.bgSurface)
@@ -74,7 +80,8 @@ struct MonthCategorySpendingView: View {
             month: .current().previousMonth,
             category: .groceries,
             transactionsProvider: InMemoryTransactionsProvider(),
-            appSettings: InMemoryAppSettings()
+            appSettings: InMemoryAppSettings(),
+            router: AppRouter()
         ))
     }
 }

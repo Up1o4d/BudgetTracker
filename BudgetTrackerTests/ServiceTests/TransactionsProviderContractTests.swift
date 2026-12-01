@@ -172,6 +172,21 @@ struct TransactionsProviderContractTests {
         let result = try await fetch(provider, filter: TransactionFilter(vendorSubstring: vendor))
         #expect(result == [renamed])
     }
+
+    // MARK: - fetchTransactions(uuid:filter:) — transactionIds
+
+    @Test(arguments: ProviderKind.allCases)
+    func fetchTransactions_withTransactionIds_returnsOnlyThoseTransactions(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        let vendor = uniqueVendor("Vendor")
+
+        let wanted = Transaction(id: UUID().uuidString, amount: 10, vendor: vendor, categoryId: Category.groceries.id, date: .now)
+        let other = Transaction(id: UUID().uuidString, amount: 20, vendor: vendor, categoryId: Category.groceries.id, date: .now)
+        try await provider.addTransactions([wanted, other])
+
+        let result = try await fetch(provider, filter: TransactionFilter(transactionIds: [wanted.id]))
+        #expect(result == [wanted])
+    }
 }
 
 private nonisolated extension AsyncStream<DataState<Transaction>>.Iterator {

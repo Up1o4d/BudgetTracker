@@ -1,20 +1,24 @@
 @testable import BudgetTracker
 import Foundation
+import SwiftUI
 import Testing
 
 struct MonthCategorySpendingViewModelTests {
     let transactionsProvider: MockTransactionsProvider
     let month: MonthYear
+    let router: AppRouter
     let sut: MonthCategorySpendingViewModel
 
     init() {
         transactionsProvider = MockTransactionsProvider()
         month = .current()
+        router = AppRouter()
         sut = MonthCategorySpendingViewModel(
             month: month,
             category: .groceries,
             transactionsProvider: transactionsProvider,
-            appSettings: InMemoryAppSettings()
+            appSettings: InMemoryAppSettings(),
+            router: router
         )
     }
 
@@ -148,7 +152,8 @@ struct MonthCategorySpendingViewModelTests {
             month: month,
             category: .groceries,
             transactionsProvider: transactionsProvider,
-            appSettings: InMemoryAppSettings()
+            appSettings: InMemoryAppSettings(),
+            router: router
         )
         await viewModel?.loadData()
         #expect(transactionsProvider.activeStreamCount == 1)
@@ -187,5 +192,17 @@ struct MonthCategorySpendingViewModelTests {
 
         await waitUntil { sut.transactions.count == 2 }
         #expect(sut.transactions == [matching, existing])
+    }
+
+    // MARK: - transactionTapped(_:)
+
+    @Test
+    func transactionTapped_pushesRouteOnHomeTab() {
+        let transaction = Transaction(id: "1", amount: 10, vendor: "A", categoryId: Category.groceries.id, date: dateInMonth)
+
+        sut.transactionTapped(transaction)
+
+        #expect(router.navigationPathBinding(for: .home).wrappedValue.count == 1)
+        #expect(router.navigationPathBinding(for: .activity).wrappedValue.isEmpty)
     }
 }

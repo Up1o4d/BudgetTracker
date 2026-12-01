@@ -43,6 +43,8 @@ actor SwiftDataTransactionsProvider: TransactionsProviderProtocol {
     private func fetchFiltered(_ filter: TransactionFilter) throws -> [Transaction] {
         let categoryIds = filter.categoryIds.map(Array.init) ?? []
         let filterByCategory = filter.categoryIds != nil
+        let transactionIds = filter.transactionIds.map(Array.init) ?? []
+        let filterById = filter.transactionIds != nil
         let startDate = filter.dateRange?.lowerBound ?? .distantPast
         let endDate = filter.dateRange?.upperBound ?? .distantFuture
         let filterByDate = filter.dateRange != nil
@@ -51,6 +53,7 @@ actor SwiftDataTransactionsProvider: TransactionsProviderProtocol {
 
         let predicate = #Predicate<StoredTransaction> { tx in
             (!filterByCategory || categoryIds.contains(tx.categoryId)) &&
+                (!filterById || transactionIds.contains(tx.id)) &&
                 (!filterByDate || (tx.date >= startDate && tx.date <= endDate)) &&
                 (!filterByVendor || tx.vendor.localizedStandardContains(vendorSubstring))
         }

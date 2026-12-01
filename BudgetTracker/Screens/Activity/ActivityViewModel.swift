@@ -7,6 +7,7 @@ final class ActivityViewModel {
     private let transactionsProvider: any TransactionsProviderProtocol
     private let categoriesProvider: any CategoriesProviderProtocol
     private let appSettings: any AppSettingsProtocol
+    private let router: AppRouter
 
     private var transactionsObserverTask: Task<Void, Never>?
     private var categoriesObserverTask: Task<Void, Never>?
@@ -62,11 +63,13 @@ final class ActivityViewModel {
     init(
         transactionsProvider: any TransactionsProviderProtocol,
         categoriesProvider: any CategoriesProviderProtocol,
-        appSettings: any AppSettingsProtocol
+        appSettings: any AppSettingsProtocol,
+        router: AppRouter
     ) {
         self.transactionsProvider = transactionsProvider
         self.categoriesProvider = categoriesProvider
         self.appSettings = appSettings
+        self.router = router
     }
 
     /// Provider streams never finish, so cancel the observers to terminate them and let the
@@ -140,6 +143,10 @@ final class ActivityViewModel {
         return transactions.reduce(0) { partialResult, transactionCategory in
             partialResult + transactionCategory.transaction.amount
         }
+    }
+
+    func transactionTapped(_ transaction: Transaction, category: Category) {
+        router.push(AppRoute.transactionDetail(transaction: transaction, category: category), on: .activity)
     }
 
     /// Returned so tests can await completion; production callers discard it.

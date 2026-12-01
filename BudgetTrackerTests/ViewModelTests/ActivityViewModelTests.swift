@@ -1,16 +1,19 @@
 @testable import BudgetTracker
 import Foundation
+import SwiftUI
 import Testing
 
 struct ActivityViewModelTests {
     let transactionsProvider: MockTransactionsProvider
     let categoriesProvider: MockCategoriesProvider
+    let router: AppRouter
     let sut: ActivityViewModel
 
     init() {
         transactionsProvider = MockTransactionsProvider()
         categoriesProvider = MockCategoriesProvider()
-        sut = ActivityViewModel(transactionsProvider: transactionsProvider, categoriesProvider: categoriesProvider, appSettings: InMemoryAppSettings())
+        router = AppRouter()
+        sut = ActivityViewModel(transactionsProvider: transactionsProvider, categoriesProvider: categoriesProvider, appSettings: InMemoryAppSettings(), router: router)
     }
 
     // MARK: - Initial state
@@ -300,5 +303,17 @@ struct ActivityViewModelTests {
 
         #expect(sut.transactionCategoriesByDate[today]?.count == 2)
         #expect(sut.transactionCategoriesByDate[yesterday]?.count == 1)
+    }
+
+    // MARK: - transactionTapped(_:category:)
+
+    @Test
+    func transactionTapped_pushesRouteOnActivityTab() {
+        let transaction = Transaction(id: "1", amount: 10, vendor: "A", categoryId: Category.groceries.id, date: .now)
+
+        sut.transactionTapped(transaction, category: .groceries)
+
+        #expect(router.navigationPathBinding(for: .activity).wrappedValue.count == 1)
+        #expect(router.navigationPathBinding(for: .home).wrappedValue.isEmpty)
     }
 }

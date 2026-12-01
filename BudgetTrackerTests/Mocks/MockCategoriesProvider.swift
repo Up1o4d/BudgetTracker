@@ -16,6 +16,9 @@ final class MockCategoriesProvider: CategoriesProviderProtocol, @unchecked Senda
 
     private var streamRegistry: [UUID: Subscription] = [:]
 
+    /// Streams not yet terminated — lets tests verify consumers clean up their observers.
+    var activeStreamCount: Int { streamRegistry.count }
+
     func categoriesStream() async -> (AsyncStream<DataState<BudgetTracker.Category>>, UUID) {
         categoriesStreamCallCount += 1
 

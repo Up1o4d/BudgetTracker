@@ -23,7 +23,7 @@ xcodebuild -project BudgetTracker.xcodeproj -scheme BudgetTracker -destination '
 
 ## Architecture
 
-MVVM app with two tabs (Home, Activity) plus two sheets: Add-transaction (opened from the tab bar) and Edit Budget (opened by tapping the budget on Home's summary card), and one pushed screen: Month Category Spending (opened by tapping a category row on Home). Insights and Import tabs are planned but not implemented. See `docs/ARCHITECTURE.md` for the full rationale. Key layers:
+MVVM app with two tabs (Home, Activity) plus two sheets: Add-transaction (opened from the tab bar) and Edit Budget (opened by tapping the budget on Home's summary card), and two pushed screens: Month Category Spending (opened by tapping a category row on Home) and Transaction Detail (opened by tapping a transaction row in Activity or Month Category Spending). Insights and Import tabs are planned but not implemented. See `docs/ARCHITECTURE.md` for the full rationale. Key layers:
 
 ```
 View (SwiftUI)  →  ViewModel  →  TransactionsProviderProtocol / CategoriesProviderProtocol / AppSettingsProtocol

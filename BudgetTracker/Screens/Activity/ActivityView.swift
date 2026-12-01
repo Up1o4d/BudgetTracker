@@ -66,11 +66,17 @@ struct ActivityView: View {
                     .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                 ) {
                     ForEach(viewModel.transactionCategoriesByDate[date] ?? [], id: \.transaction) { val in
-                        TransactionListCell(
-                            transaction: val.transaction,
-                            category: val.category,
-                            currency: viewModel.currency
-                        )
+                        Button {
+                            viewModel.transactionTapped(val.transaction, category: val.category)
+                        } label: {
+                            TransactionListCell(
+                                transaction: val.transaction,
+                                category: val.category,
+                                currency: viewModel.currency
+                            )
+                        }
+                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
                     }
                     .listRowBackground(Color.bgSurface)
                     .listRowSeparatorTint(Color.borderSubtle)
@@ -90,6 +96,7 @@ struct ActivityView: View {
     ActivityView(viewModel: .init(
         transactionsProvider: InMemoryTransactionsProvider(),
         categoriesProvider: InMemoryCategoriesProvider(),
-        appSettings: InMemoryAppSettings()
+        appSettings: InMemoryAppSettings(),
+        router: AppRouter()
     ))
 }

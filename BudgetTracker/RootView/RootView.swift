@@ -79,6 +79,15 @@ struct RootView: View {
                 month: month,
                 category: category,
                 transactionsProvider: viewModel.appDependencies.transactionsProvider,
+                appSettings: viewModel.appDependencies.appSettings,
+                router: router
+            ))
+        case let .transactionDetail(transaction, category):
+            TransactionDetailView(viewModel: .init(
+                transaction: transaction,
+                category: category,
+                transactionsProvider: viewModel.appDependencies.transactionsProvider,
+                categoriesProvider: viewModel.appDependencies.categoriesProvider,
                 appSettings: viewModel.appDependencies.appSettings
             ))
         }
@@ -98,7 +107,8 @@ struct RootView: View {
             ActivityView(viewModel: .init(
                 transactionsProvider: viewModel.appDependencies.transactionsProvider,
                 categoriesProvider: viewModel.appDependencies.categoriesProvider,
-                appSettings: viewModel.appDependencies.appSettings
+                appSettings: viewModel.appDependencies.appSettings,
+                router: router
             ))
         }
     }

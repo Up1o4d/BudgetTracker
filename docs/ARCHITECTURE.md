@@ -9,6 +9,7 @@ BudgetTracker is a small SwiftUI app for tracking personal transactions. The goa
 - **Add** — a sheet (opened from the tab bar's add button) for entering a transaction: amount, vendor (with suggestions from past vendors), category, and date (with quick-date shortcuts).
 - **Edit Budget** — a sheet (opened by tapping the budget column on Home's summary card) for setting the single app-wide monthly budget. The value is written to `AppSettings` only on Save; dismissing discards the draft.
 - **Month Category Spending** — pushed onto the Home stack (via `AppRoute.monthCategorySpending`) by tapping a category row on Home. Shows that category's transactions for the tapped month, kept live by its own provider stream. Placeholder UI for now.
+- **Transaction Detail** — pushed (via `AppRoute.transactionDetail`) by tapping a transaction row in Activity or Month Category Spending. The route carries the tapped `Transaction` and its `Category`; the ViewModel seeds its state with them so the screen renders immediately with no loading state, then subscribes to the transactions stream (filtered by `TransactionFilter.transactionIds`) and the categories stream so it stays live if the transaction or its category changes. A failed refresh keeps showing the last-known data; only a successful fetch that no longer finds the transaction shows "not found". Placeholder UI for now.
 
 Not yet implemented: editing and deleting transactions, and the planned Insights and Import tabs.
 

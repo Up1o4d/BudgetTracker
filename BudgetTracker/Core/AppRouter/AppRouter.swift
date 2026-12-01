@@ -10,6 +10,7 @@ enum AppSheet: Identifiable {
 /// Push destinations. Resolved by `navigationDestination(for: AppRoute.self)` in `RootView`.
 enum AppRoute: Hashable {
     case monthCategorySpending(month: MonthYear, category: Category)
+    case transactionDetail(transaction: Transaction, category: Category)
 }
 
 @Observable
