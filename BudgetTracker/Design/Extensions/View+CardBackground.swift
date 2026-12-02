@@ -47,7 +47,7 @@ private struct CardBackgroundModifier: ViewModifier {
                             )
                         )
                     }
-                    shape.stroke(borderColor, lineWidth: 1)
+                    shape.strokeBorder(borderColor, lineWidth: 1)
                 }
             }
     }

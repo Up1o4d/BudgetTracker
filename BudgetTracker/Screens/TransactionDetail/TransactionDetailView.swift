@@ -19,19 +19,27 @@ struct TransactionDetailView: View {
     }
 
     private func content(for transaction: Transaction) -> some View {
-        // TODO: Localize labels
-        VStack(alignment: .leading, spacing: 8) {
-            Text(transaction.vendor)
-                .textStyle(.displayXL)
-            Text(transaction.amount, format: .currency(code: viewModel.currency))
-            Text("Category: \(viewModel.category.name)")
-            Text("Date: \(transaction.date.formatted("EEE, dd. MMM yyyy"))")
-            Text("ID: \(transaction.id)")
-                .foregroundStyle(Color.textSecondary)
-            Spacer()
+        ScrollView {
+            VStack(spacing: 16) {
+                TransactionDetailSummarySectionView(
+                    transaction: transaction,
+                    category: viewModel.category,
+                    currency: viewModel.currency
+                )
+
+                // Placeholder until the Details section is built.
+                // TODO: Localize labels
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Category: \(viewModel.category.name)")
+                    Text("Date: \(transaction.date.formatted("EEE, dd. MMM yyyy"))")
+                    Text("ID: \(transaction.id)")
+                        .foregroundStyle(Color.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardBackground()
+            }
+            .padding(16)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
     }
 }
 
