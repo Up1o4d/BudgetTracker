@@ -23,34 +23,28 @@ struct MonthCategorySpendingView: View {
 
     private var content: some View {
         List {
-            Section {
-                MonthCategorySpendingSummarySectionView(
-                    category: viewModel.category,
-                    month: viewModel.month,
-                    totalAmount: viewModel.totalAmount,
-                    transactionCount: viewModel.transactionCount,
-                    dailySpendingSums: viewModel.dailySpendingSums,
-                    currency: viewModel.currency
-                )
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            }
+            MonthCategorySpendingSummarySectionView(
+                category: viewModel.category,
+                month: viewModel.month,
+                totalAmount: viewModel.totalAmount,
+                transactionCount: viewModel.transactionCount,
+                dailySpendingSums: viewModel.dailySpendingSums,
+                currency: viewModel.currency
+            )
+            .padding(.top, 16)
+            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
 
             if viewModel.transactions.isEmpty {
-                Section {
+                CardListSection {
                     Text("No transactions") // TODO: Localize
                         .foregroundStyle(Color.textSecondary)
+                        .padding(16)
                 }
-                .listRowBackground(Color.bgSurface)
             } else {
                 ForEach(viewModel.transactionsByDate.keys.sorted(by: >), id: \.self) { date in
-                    Section(
-                        header: SectionLabel(
-                            leading: date.formatted("EEE, dd. MMM yyyy"),
-                            trailing: viewModel.calculateMoneySpent(on: date).formatted(.currency(code: viewModel.currency))
-                        )
-                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-                    ) {
+                    CardListSection {
                         ForEach(viewModel.transactionsByDate[date] ?? [], id: \.self) { transaction in
                             Button {
                                 viewModel.transactionTapped(transaction)
@@ -60,17 +54,24 @@ struct MonthCategorySpendingView: View {
                                     category: viewModel.category,
                                     currency: viewModel.currency
                                 )
+                                .padding(.vertical, 13)
+                                .padding(.horizontal, 16)
                             }
                             .contentShape(Rectangle())
                             .buttonStyle(.plain)
                         }
+                    } header: {
+                        SectionLabel(
+                            leading: date.formatted("EEE, dd. MMM yyyy"),
+                            trailing: viewModel.calculateMoneySpent(on: date).formatted(.currency(code: viewModel.currency))
+                        )
                     }
-                    .listRowBackground(Color.bgSurface)
-                    .listRowSeparatorTint(Color.borderSubtle)
                 }
             }
         }
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 0)
     }
 }
 
