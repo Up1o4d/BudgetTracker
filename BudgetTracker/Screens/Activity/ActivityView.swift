@@ -58,13 +58,7 @@ struct ActivityView: View {
     private var transactionsListView: some View {
         List {
             ForEach(viewModel.transactionCategoriesByDate.keys.sorted(by: >), id: \.self) { date in
-                Section(
-                    header: SectionLabel(
-                        leading: date.formatted("EEE, dd. MMM yyyy"),
-                        trailing: viewModel.calculateMoneySpent(on: date).formatted(.currency(code: viewModel.currency))
-                    )
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-                ) {
+                CardListSection {
                     ForEach(viewModel.transactionCategoriesByDate[date] ?? [], id: \.transaction) { val in
                         Button {
                             viewModel.transactionTapped(val.transaction, category: val.category)
@@ -74,16 +68,23 @@ struct ActivityView: View {
                                 category: val.category,
                                 currency: viewModel.currency
                             )
+                            .padding(.vertical, 13)
+                            .padding(.horizontal, 16)
                         }
                         .contentShape(Rectangle())
                         .buttonStyle(.plain)
                     }
-                    .listRowBackground(Color.bgSurface)
-                    .listRowSeparatorTint(Color.borderSubtle)
+                } header: {
+                    SectionLabel(
+                        leading: date.formatted("EEE, dd. MMM yyyy"),
+                        trailing: viewModel.calculateMoneySpent(on: date).formatted(.currency(code: viewModel.currency))
+                    )
                 }
             }
         }
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 0)
         .overlay {
             if viewModel.transactionsState.loadingState == .loading {
                 ProgressView()
