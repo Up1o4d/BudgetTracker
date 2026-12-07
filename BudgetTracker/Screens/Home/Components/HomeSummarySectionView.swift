@@ -155,7 +155,7 @@ struct HomeSummarySectionView: View {
         FlowLayout {
             ForEach(categorySpending, id: \.category.id) { spending in
                 HStack {
-                    RoundedRectangle(cornerRadius: 2)
+                    RoundedRectangle(cornerRadius: CornerRadius.swatch)
                         .fill(redactionReasons.isEmpty ? Color(hex: spending.category.colorHex) : Color.borderSubtle)
                         .frame(width: 8, height: 8)
                         .padding(.bottom, 2)

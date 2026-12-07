@@ -11,7 +11,8 @@ Design/
 ├── Theme/
 │   ├── Color+Palette.swift       # Raw named colors
 │   ├── Color+ThemeColors.swift   # Semantic color constants
-│   └── AppTextStyle.swift        # Typography token definitions (Oxanium)
+│   ├── AppTextStyle.swift        # Typography token definitions (Oxanium)
+│   └── CornerRadius.swift        # Corner radius tokens
 ├── Extensions/
 │   ├── Color+Hex.swift            # Color(hex:) initializer
 │   ├── Color+LightDarkInit.swift  # Color(light:dark:) initializer
@@ -23,7 +24,8 @@ Design/
 │   └── View+If.swift              # .if(_:transform:) conditional modifier
 └── Components/                    # Reusable themed views (Chip, CategoryIconView,
                                    # AppTabBar, AppTextField, CurrencyTextField,
-                                   # PercentageBar, PrimaryButtonStyle, FlowLayout)
+                                   # PercentageBar, PrimaryButtonStyle, FlowLayout,
+                                   # CardSurface, CardListSection, CardStackSection)
 
 Resources/Fonts/                   # Oxanium .ttf files, registered via UIAppFonts in Info.plist
 ```
@@ -279,9 +281,26 @@ This sets: `bodyMD` typography, `textPrimary` foreground, `accentLime` tint (con
 
 ---
 
+## Corner radius
+
+`CornerRadius` (`Design/Theme/CornerRadius.swift`) holds every corner radius in the app, named by the element it shapes. Use these instead of literal values; capsules (`Capsule()`) need no token.
+
+| Token | Value | Used for |
+|---|---|---|
+| `card` | 20 | `CardSurface` (`.cardBackground()`, `CardListSection`, `CardStackSection`) |
+| `field` | 16 | `AppTextField` |
+| `iconTileLarge` | 16 | 54pt `CategoryIconView` |
+| `button` | 11 | `PrimaryButtonStyle` |
+| `iconTile` | 8 | 32pt `CategoryIconView` and placeholders sized like one |
+| `swatch` | 2 | Small color markers, e.g. chart legends |
+
+---
+
 ## Other view helpers
 
-- **`.cardBackground()`** — 16pt padding on a `bgSurface` rounded rectangle (corner radius 20) with a `borderSubtle` stroke. Use for grouped content sections.
+- **`.cardBackground(tint:)`** — 16pt padding with a `CardSurface` behind it. Use for grouped content sections.
+- **`CardSurface`** — the one place a card is drawn: `bgSurface` fill and a 1pt `borderSubtle` border inside a `CornerRadius.card` rounded rectangle. An optional `tint` (a category color) tones the border and adds a faint gradient wash; it's dropped while redacted. `.cardBackground()` and both card sections draw it, so they can't drift apart.
+- **Card sections** — `CardListSection` and `CardStackSection` draw a group of rows as one `.cardBackground()`-style card with full-width hairlines between rows and an optional header above. They have the same API and look; use `CardListSection` inside a `.listStyle(.plain)` `List` (each child stays its own row, so cells are reused) and `CardStackSection` in stacks and scroll views. Rows supply their own padding (13 vertical / 16 horizontal for standard rows).
 - **`.shimmering()`** — animated highlight sweep (using `shimmerHighlight`) for loading placeholders. Layer it on top of `.redacted(reason: .placeholder)`. Turns itself off when Reduce Motion is enabled.
 - **`.if(_:transform:)`** — applies a modifier only when a condition is true.
 

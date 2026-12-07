@@ -16,8 +16,8 @@ struct CategoryIconView: View {
 
         var cornerRadius: CGFloat {
             switch self {
-            case .regular: 8
-            case .large: 16
+            case .regular: CornerRadius.iconTile
+            case .large: CornerRadius.iconTileLarge
             }
         }
 

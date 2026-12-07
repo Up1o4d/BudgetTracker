@@ -25,7 +25,7 @@ struct AppTextField: View {
         .frame(height: 18)
         .padding()
         .background {
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: CornerRadius.field)
                 .fill(Color.bgSurface)
                 .stroke(Color.borderSubtle, lineWidth: 1)
                 .padding(2)

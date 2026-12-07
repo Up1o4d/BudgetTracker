@@ -12,7 +12,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .padding(16)
             .frame(maxWidth: isFullWidth ? .infinity : nil)
             .background(
-                RoundedRectangle(cornerRadius: 11)
+                RoundedRectangle(cornerRadius: CornerRadius.button)
                     .fill(isEnabled ? Color.accentLime : Color.bgSurfaceAlt)
                     .stroke(Color.borderSubtle, lineWidth: isEnabled ? 0 : 1)
             )
