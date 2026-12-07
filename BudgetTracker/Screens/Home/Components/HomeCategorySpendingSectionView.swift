@@ -7,7 +7,7 @@ struct HomeCategorySpendingSectionView: View {
     var onCategoryTap: (Category) -> Void = { _ in }
 
     var body: some View {
-        VStack {
+        CardStackSection {
             if categorySpending.isEmpty {
                 emptyState
             } else {
@@ -18,23 +18,19 @@ struct HomeCategorySpendingSectionView: View {
                             currency: currency,
                             maxCategorySpending: maxCategorySpending
                         )
+                        .padding(.vertical, 13)
+                        .padding(.horizontal, 16)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    if let last = categorySpending.last, last != spending {
-                        Divider()
-                            .padding(.vertical, 8)
-                    }
                 }
             }
         }
-        .frame(maxWidth: .infinity)
-        .cardBackground()
     }
 
     private var emptyState: some View {
         HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: CornerRadius.iconTile)
                 .fill(Color.textTertiary.opacity(0.2))
                 .stroke(Color.textTertiary, lineWidth: 1.0)
                 .frame(width: 32, height: 32)
@@ -47,7 +43,8 @@ struct HomeCategorySpendingSectionView: View {
                 .textStyle(.bodyMD)
                 .foregroundStyle(Color.textSecondary)
         }
-        .padding(.vertical, 24)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
     }
 }
 

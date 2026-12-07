@@ -49,7 +49,7 @@ struct HomeMonthPageView: View {
     }
 
     func buildSectionWithLabels<Content: View>(leading: String, trailing: String? = nil, @ViewBuilder content: () -> Content) -> some View {
-        VStack {
+        VStack(spacing: CardSectionMetrics.headerBottomSpacing) {
             SectionLabel(leading: leading, trailing: trailing)
             content()
                 .if(summary.isLoading) { view in
