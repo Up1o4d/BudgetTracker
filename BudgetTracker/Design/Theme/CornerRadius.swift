@@ -12,6 +12,8 @@ enum CornerRadius {
     static let button: CGFloat = 11
     /// Regular (32pt) category icon tile, and placeholders sized like one.
     static let iconTile: CGFloat = 8
+    /// Small (20pt) category icon tile.
+    static let iconTileSmall: CGFloat = 5
     /// Small color swatches, e.g. chart legend markers.
     static let swatch: CGFloat = 2
 }

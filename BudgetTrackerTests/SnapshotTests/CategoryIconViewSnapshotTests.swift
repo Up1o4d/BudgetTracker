@@ -17,6 +17,20 @@ struct CategoryIconViewSnapshotTests {
         assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .dark)))
     }
 
+    // MARK: - Small size
+
+    @Test
+    func categoryIconView_groceriesSmall_light() {
+        let view = CategoryIconView(category: .groceries, size: .small)
+        assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .light)))
+    }
+
+    @Test
+    func categoryIconView_groceriesSmall_dark() {
+        let view = CategoryIconView(category: .groceries, size: .small)
+        assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .dark)))
+    }
+
     // MARK: - Large size
 
     @Test

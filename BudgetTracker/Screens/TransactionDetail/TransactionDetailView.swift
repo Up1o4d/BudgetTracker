@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Placeholder UI — shows a single transaction's fields.
+/// A single transaction: summary card plus a Details card.
 struct TransactionDetailView: View {
     @State var viewModel: TransactionDetailViewModel
 
@@ -20,23 +20,17 @@ struct TransactionDetailView: View {
 
     private func content(for transaction: Transaction) -> some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: 14) {
                 TransactionDetailSummarySectionView(
                     transaction: transaction,
                     category: viewModel.category,
                     currency: viewModel.currency
                 )
 
-                // Placeholder until the Details section is built.
-                // TODO: Localize labels
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Category: \(viewModel.category.name)")
-                    Text("Date: \(transaction.date.formatted("EEE, dd. MMM yyyy"))")
-                    Text("ID: \(transaction.id)")
-                        .foregroundStyle(Color.textSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .cardBackground()
+                TransactionDetailDetailsSectionView(
+                    transaction: transaction,
+                    category: viewModel.category
+                )
             }
             .padding(16)
         }

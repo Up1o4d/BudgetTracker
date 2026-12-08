@@ -2,6 +2,8 @@ import SwiftUI
 
 struct CategoryIconView: View {
     enum Size {
+        /// 20pt tile — inline with body text, e.g. detail rows.
+        case small
         /// 32pt tile — list rows, chips, the Add sheet.
         case regular
         /// 54pt tile — category detail header.
@@ -9,6 +11,7 @@ struct CategoryIconView: View {
 
         var side: CGFloat {
             switch self {
+            case .small: 20
             case .regular: 32
             case .large: 54
             }
@@ -16,6 +19,7 @@ struct CategoryIconView: View {
 
         var cornerRadius: CGFloat {
             switch self {
+            case .small: CornerRadius.iconTileSmall
             case .regular: CornerRadius.iconTile
             case .large: CornerRadius.iconTileLarge
             }
@@ -24,6 +28,7 @@ struct CategoryIconView: View {
         /// `nil` inherits the surrounding font.
         var glyphFont: Font? {
             switch self {
+            case .small: .system(size: 10)
             case .regular: nil
             case .large: .system(size: 24)
             }
@@ -62,6 +67,14 @@ struct CategoryIconView: View {
     VStack {
         ForEach(Category.all) { cat in
             CategoryIconView(category: cat)
+        }
+    }
+}
+
+#Preview("Small") {
+    VStack {
+        ForEach(Category.all) { cat in
+            CategoryIconView(category: cat, size: .small)
         }
     }
 }

@@ -292,6 +292,7 @@ This sets: `bodyMD` typography, `textPrimary` foreground, `accentLime` tint (con
 | `iconTileLarge` | 16 | 54pt `CategoryIconView` |
 | `button` | 11 | `PrimaryButtonStyle` |
 | `iconTile` | 8 | 32pt `CategoryIconView` and placeholders sized like one |
+| `iconTileSmall` | 5 | 20pt `CategoryIconView` |
 | `swatch` | 2 | Small color markers, e.g. chart legends |
 
 ---
