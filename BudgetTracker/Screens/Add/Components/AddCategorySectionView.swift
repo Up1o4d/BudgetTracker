@@ -6,31 +6,28 @@ struct AddCategorySectionView: View {
     let isLoading: Bool
 
     var body: some View {
-        VStack(alignment: .leading) {
-            SectionLabel(leading: "CATEGORY") // TODO: Localize
-            VStack {
-                if isLoading {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, alignment: .center)
-                } else {
-                    FlowLayout {
-                        ForEach(categories, id: \.self) { category in
-                            Button(action: { selectedCategory = category }) {
-                                Chip(
-                                    text: category.name,
-                                    systemImage: category.symbolName,
-                                    iconColor: Color(hex: category.colorHex),
-                                    isSelected: selectedCategory == category
-                                )
-                            }
-                            .buttonStyle(.plain)
+        VStack {
+            if isLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, alignment: .center)
+            } else {
+                FlowLayout {
+                    ForEach(categories, id: \.self) { category in
+                        Button(action: { selectedCategory = category }) {
+                            Chip(
+                                text: category.name,
+                                systemImage: category.symbolName,
+                                iconColor: Color(hex: category.colorHex),
+                                isSelected: selectedCategory == category
+                            )
                         }
+                        .buttonStyle(.plain)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .cardBackground()
         }
+        .cardBackground()
     }
 }
 

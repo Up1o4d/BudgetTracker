@@ -23,8 +23,6 @@ struct TransactionDetailDetailsSectionView: View {
                         .truncationMode(.tail)
                 }
             }
-        } header: {
-            SectionLabel(leading: String(localized: "screen.transactionDetail.details.title"))
         }
     }
 }

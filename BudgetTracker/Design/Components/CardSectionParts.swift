@@ -1,6 +1,7 @@
 import SwiftUI
 
-// Building blocks for `CardListSection` and `CardStackSection`, so the two always look the same.
+// Building blocks for `CardListSection`, `CardStackSection` and `LabeledSection`, so they always
+// look the same.
 // Not for direct use in screens. The card itself is drawn by `CardSurface`.
 
 /// The full-width line between two rows of a card, inset so it meets the side borders.

@@ -10,7 +10,8 @@ import SwiftUI
 /// Rows shorter than the List's default minimum height (e.g. a `SectionLabel` header) get
 /// stretched; set `.environment(\.defaultMinListRowHeight, 0)` on the List to avoid that.
 ///
-/// Outside a List (stacks, scroll views), use `CardStackSection`: same API and look.
+/// Outside a List (stacks, scroll views), use `CardStackSection`: same look, with the header
+/// supplied by wrapping it in `LabeledSection`.
 struct CardListSection<Header: View, Content: View>: View {
     private let header: Header?
     private let content: Content

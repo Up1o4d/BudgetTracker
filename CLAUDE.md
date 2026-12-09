@@ -55,6 +55,7 @@ Tokens live in `Design/Theme/`, applied via extensions in `Design/Extensions/`.
 - **Typography** — `AppTextStyle` bundles font (the bundled Oxanium typeface) + spacing into named tokens (`bodyMD`, `displayXL`, etc.). Apply with `.textStyle(_:)`.
 - **Screen root** — call `.screenDefaults()` on every new screen (sets `bodyMD`, `textPrimary`, `accentLime` tint, `bgCanvas` background, and dismisses the keyboard on background taps).
 - **Helpers** — `.cardBackground()` for content sections, `.shimmering()` with `.redacted(reason: .placeholder)` for loading. Reusable components live in `Design/Components/`.
+- **Section headers** — owned by the parent screen: wrap section views in `LabeledSection` (stacks/scroll views) or use `CardListSection`'s `header:` (Lists). Section views are card-only.
 
 See `docs/THEMING.md` for the full reference.
 

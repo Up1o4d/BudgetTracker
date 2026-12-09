@@ -11,7 +11,7 @@ struct HomeMonthPageView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                buildSectionWithLabels(
+                LabeledSection(
                     leading: summary.headerText,
                     trailing: "\(summary.transactionCount) TXNS" // TODO: Localize (with plural variants)
                 ) {
@@ -25,36 +25,38 @@ struct HomeMonthPageView: View {
                         previousMonthName: summary.month.previousMonth.monthName,
                         onBudgetTap: onBudgetTap
                     )
+                    .placeholderWhileLoading(summary.isLoading)
                 }
 
-                buildSectionWithLabels(leading: "Month to date") { // TODO: Localize
+                LabeledSection(leading: "Month to date") { // TODO: Localize
                     HomeMonthToDateSpendingChartSection(
                         selectedMonth: summary.month,
                         currentMonthDailySpendingSums: summary.dailySpendingSums,
                         currency: currency
                     )
+                    .placeholderWhileLoading(summary.isLoading)
                 }
 
-                buildSectionWithLabels(leading: "By category") { // TODO: Localize
+                LabeledSection(leading: "By category") { // TODO: Localize
                     HomeCategorySpendingSectionView(
                         categorySpending: summary.categorySpending,
                         currency: currency,
                         maxCategorySpending: summary.maxCategorySpending,
                         onCategoryTap: onCategoryTap
                     )
+                    .placeholderWhileLoading(summary.isLoading)
                 }
             }
             .padding(16)
         }
     }
+}
 
-    func buildSectionWithLabels<Content: View>(leading: String, trailing: String? = nil, @ViewBuilder content: () -> Content) -> some View {
-        VStack(spacing: CardSectionMetrics.headerBottomSpacing) {
-            SectionLabel(leading: leading, trailing: trailing)
-            content()
-                .if(summary.isLoading) { view in
-                    view.redacted(reason: .placeholder).shimmering()
-                }
+private extension View {
+    /// Redacts and shimmers the section card while its month loads; the header stays readable.
+    func placeholderWhileLoading(_ isLoading: Bool) -> some View {
+        self.if(isLoading) { view in
+            view.redacted(reason: .placeholder).shimmering()
         }
     }
 }

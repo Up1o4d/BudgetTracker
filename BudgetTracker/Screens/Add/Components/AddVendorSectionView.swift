@@ -6,25 +6,22 @@ struct AddVendorSectionView: View {
     let isLoading: Bool
 
     var body: some View {
-        VStack(alignment: .leading) {
-            SectionLabel(leading: "VENDOR") // TODO: Localize
-            VStack {
-                TextField("Where did you spend?", text: $vendor)
-                if isLoading {
-                    ProgressView()
-                } else {
-                    FlowLayout {
-                        ForEach(suggestedVendors, id: \.self) { suggestedVendor in
-                            Button(action: { vendor = suggestedVendor }) {
-                                Chip(text: suggestedVendor, isSelected: vendor == suggestedVendor)
-                            }
+        VStack {
+            TextField("Where did you spend?", text: $vendor)
+            if isLoading {
+                ProgressView()
+            } else {
+                FlowLayout {
+                    ForEach(suggestedVendors, id: \.self) { suggestedVendor in
+                        Button(action: { vendor = suggestedVendor }) {
+                            Chip(text: suggestedVendor, isSelected: vendor == suggestedVendor)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .cardBackground()
         }
+        .cardBackground()
     }
 }
 

@@ -27,10 +27,12 @@ struct TransactionDetailView: View {
                     currency: viewModel.currency
                 )
 
-                TransactionDetailDetailsSectionView(
-                    transaction: transaction,
-                    category: viewModel.category
-                )
+                LabeledSection(leading: String(localized: "screen.transactionDetail.details.title")) {
+                    TransactionDetailDetailsSectionView(
+                        transaction: transaction,
+                        category: viewModel.category
+                    )
+                }
             }
             .padding(16)
         }

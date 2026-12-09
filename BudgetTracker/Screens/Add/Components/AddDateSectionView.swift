@@ -8,45 +8,42 @@ struct AddDateSectionView: View {
     @State private var datePickerIsPresented: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading) {
-            SectionLabel(leading: "DATE") // TODO: Localize
-            VStack(spacing: 16.0) {
-                Button(action: { datePickerIsPresented = true }) {
-                    HStack {
-                        Text(date.formatted("dd/MM/yyyy"))
-                        Spacer()
-                        Image(systemName: "calendar")
-                    }
+        VStack(spacing: 16.0) {
+            Button(action: { datePickerIsPresented = true }) {
+                HStack {
+                    Text(date.formatted("dd/MM/yyyy"))
+                    Spacer()
+                    Image(systemName: "calendar")
                 }
-                .buttonStyle(.plain)
-                .popover(isPresented: $datePickerIsPresented) {
-                    DatePicker(
-                        "Select Date",
-                        selection: $date,
-                        displayedComponents: .date
-                    )
-                    .datePickerStyle(.graphical)
-                    .presentationDetents([.medium])
-                    .onChange(of: date) {
-                        datePickerIsPresented = false
-                    }
-                }
-
-                FlowLayout {
-                    ForEach(quickDateOptions, id: \.daysAgo) { option in
-                        Button(action: { date = option.toDate(from: referenceDate) }) {
-                            Chip(
-                                text: quickDateLabel(daysAgo: option.daysAgo),
-                                isSelected: option.isSameDay(as: date, referenceDate: referenceDate)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .cardBackground()
+            .buttonStyle(.plain)
+            .popover(isPresented: $datePickerIsPresented) {
+                DatePicker(
+                    "Select Date",
+                    selection: $date,
+                    displayedComponents: .date
+                )
+                .datePickerStyle(.graphical)
+                .presentationDetents([.medium])
+                .onChange(of: date) {
+                    datePickerIsPresented = false
+                }
+            }
+
+            FlowLayout {
+                ForEach(quickDateOptions, id: \.daysAgo) { option in
+                    Button(action: { date = option.toDate(from: referenceDate) }) {
+                        Chip(
+                            text: quickDateLabel(daysAgo: option.daysAgo),
+                            isSelected: option.isSameDay(as: date, referenceDate: referenceDate)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .cardBackground()
     }
 
     private func quickDateLabel(daysAgo: Int) -> String {
