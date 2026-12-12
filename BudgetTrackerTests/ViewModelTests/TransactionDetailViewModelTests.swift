@@ -102,12 +102,12 @@ struct TransactionDetailViewModelTests {
     // MARK: - Live updates
 
     @Test
-    func addTransactions_sameIdUpdatesTransactionWithoutRefetch() async throws {
+    func updateTransaction_updatesTransactionWithoutRefetch() async throws {
         transactionsProvider.stubbedTransactions = [seed]
         await sut.loadData()
 
         let updated = Transaction(id: seed.id, amount: 42, vendor: seed.vendor, categoryId: seed.categoryId, date: seed.date)
-        try await transactionsProvider.addTransactions([updated])
+        try await transactionsProvider.updateTransaction(updated)
 
         await waitUntil { sut.transaction == updated }
         #expect(sut.transaction == updated)
@@ -121,36 +121,37 @@ struct TransactionDetailViewModelTests {
         await waitUntil { sut.transactionsState.data == [seed] }
 
         let other = Transaction(id: "2", amount: 99, vendor: "Other", categoryId: Category.dining.id, date: .now)
+        try await transactionsProvider.addTransactions([other])
         let updated = Transaction(id: seed.id, amount: 42, vendor: seed.vendor, categoryId: seed.categoryId, date: seed.date)
-        try await transactionsProvider.addTransactions([other, updated])
+        try await transactionsProvider.updateTransaction(updated)
 
         await waitUntil { sut.transaction == updated }
         #expect(sut.transactionsState.data == [updated])
     }
 
     @Test
-    func addTransactions_changedCategoryIdUpdatesCategory() async throws {
+    func updateTransaction_changedCategoryIdUpdatesCategory() async throws {
         transactionsProvider.stubbedTransactions = [seed]
         categoriesProvider.stubbedCategories = Category.all
         await sut.loadData()
         await waitUntil { sut.categoriesState.data == Category.all }
 
         let recategorized = Transaction(id: seed.id, amount: seed.amount, vendor: seed.vendor, categoryId: Category.dining.id, date: seed.date)
-        try await transactionsProvider.addTransactions([recategorized])
+        try await transactionsProvider.updateTransaction(recategorized)
 
         await waitUntil { sut.category == .dining }
         #expect(sut.category == .dining)
     }
 
     @Test
-    func addTransactions_categoryIdMissingFromCategoriesFallsBackToUnknown() async throws {
+    func updateTransaction_categoryIdMissingFromCategoriesFallsBackToUnknown() async throws {
         transactionsProvider.stubbedTransactions = [seed]
         categoriesProvider.stubbedCategories = Category.all
         await sut.loadData()
         await waitUntil { sut.categoriesState.data == Category.all }
 
         let orphaned = Transaction(id: seed.id, amount: seed.amount, vendor: seed.vendor, categoryId: "missing", date: seed.date)
-        try await transactionsProvider.addTransactions([orphaned])
+        try await transactionsProvider.updateTransaction(orphaned)
 
         await waitUntil { sut.transaction == orphaned }
         #expect(sut.category == .unknown)

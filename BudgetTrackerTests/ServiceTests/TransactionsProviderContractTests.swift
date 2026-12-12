@@ -12,8 +12,10 @@ import Testing
 ///   emissions before a settled state (`InMemoryTransactionsProvider` does, to simulate a slow
 ///   refetch) — tests use `nextSettled()` wherever they want "the next real result" so they stay
 ///   valid regardless of how many interim states precede it.
-/// - Upsert contract (`addTransactions(_:)`): a transaction whose id is new appends, while one
-///   whose id already exists updates that entry in place rather than duplicating it.
+/// - Write contract: `addTransactions(_:)` is create-only and all or nothing — an id that is
+///   already stored, or repeated within the batch, throws `ProviderError.alreadyExists` and writes
+///   nothing. `updateTransaction(_:)` replaces an existing transaction in place, throws
+///   `ProviderError.notFound` for an unknown id, and re-emits like any other write.
 struct TransactionsProviderContractTests {
     enum ProviderKind: String, CaseIterable {
         case swiftData
@@ -158,7 +160,7 @@ struct TransactionsProviderContractTests {
     // MARK: - addTransactions(_:) — existing id
 
     @Test(arguments: ProviderKind.allCases)
-    func addTransactions_withExistingId_updatesInPlaceRatherThanAppending(kind: ProviderKind) async throws {
+    func addTransactions_withExistingId_throwsAlreadyExistsAndLeavesStoreUnchanged(kind: ProviderKind) async throws {
         let provider = try makeProvider(kind)
         let vendor = uniqueVendor("Vendor")
         let id = UUID().uuidString
@@ -166,11 +168,107 @@ struct TransactionsProviderContractTests {
         let original = Transaction(id: id, amount: 10, vendor: vendor, categoryId: Category.groceries.id, date: .now)
         try await provider.addTransactions([original])
 
-        let renamed = Transaction(id: id, amount: 999, vendor: vendor, categoryId: Category.dining.id, date: .now)
-        try await provider.addTransactions([renamed])
+        let conflicting = Transaction(id: id, amount: 999, vendor: vendor, categoryId: Category.dining.id, date: .now)
+        await #expect(throws: ProviderError.alreadyExists(id: id)) {
+            try await provider.addTransactions([conflicting])
+        }
 
         let result = try await fetch(provider, filter: TransactionFilter(vendorSubstring: vendor))
-        #expect(result == [renamed])
+        #expect(result == [original])
+    }
+
+    @Test(arguments: ProviderKind.allCases)
+    func addTransactions_batchWithOneExistingId_throwsAndWritesNothing(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        let vendor = uniqueVendor("Vendor")
+
+        let original = Transaction(id: UUID().uuidString, amount: 10, vendor: vendor, categoryId: Category.groceries.id, date: .now)
+        try await provider.addTransactions([original])
+
+        let fresh = Transaction(id: UUID().uuidString, amount: 20, vendor: vendor, categoryId: Category.dining.id, date: .now)
+        let conflicting = Transaction(id: original.id, amount: 999, vendor: vendor, categoryId: Category.dining.id, date: .now)
+        await #expect(throws: ProviderError.alreadyExists(id: original.id)) {
+            try await provider.addTransactions([fresh, conflicting])
+        }
+
+        let result = try await fetch(provider, filter: TransactionFilter(vendorSubstring: vendor))
+        #expect(result == [original])
+    }
+
+    // MARK: - addTransactions(_:) — duplicate ids within the batch
+
+    @Test(arguments: ProviderKind.allCases)
+    func addTransactions_withDuplicateIdsInBatch_throwsAndWritesNothing(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        let vendor = uniqueVendor("Vendor")
+        let id = UUID().uuidString
+
+        let first = Transaction(id: id, amount: 10, vendor: vendor, categoryId: Category.groceries.id, date: .now)
+        let second = Transaction(id: id, amount: 20, vendor: vendor, categoryId: Category.dining.id, date: .now)
+        await #expect(throws: ProviderError.alreadyExists(id: id)) {
+            try await provider.addTransactions([first, second])
+        }
+
+        let result = try await fetch(provider, filter: TransactionFilter(vendorSubstring: vendor))
+        #expect(result.isEmpty)
+    }
+
+    // MARK: - updateTransaction(_:)
+
+    @Test(arguments: ProviderKind.allCases)
+    func updateTransaction_withExistingId_replacesStoredTransaction(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        let vendor = uniqueVendor("Vendor")
+        let id = UUID().uuidString
+
+        let original = Transaction(id: id, amount: 10, vendor: vendor, categoryId: Category.groceries.id, date: .distantPast)
+        try await provider.addTransactions([original])
+
+        let updated = Transaction(id: id, amount: 999, vendor: "\(vendor)-renamed", categoryId: Category.dining.id, date: .now)
+        try await provider.updateTransaction(updated)
+
+        let result = try await fetch(provider, filter: TransactionFilter(vendorSubstring: vendor))
+        #expect(result == [updated])
+    }
+
+    @Test(arguments: ProviderKind.allCases)
+    func updateTransaction_withUnknownId_throwsNotFoundAndWritesNothing(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        let vendor = uniqueVendor("Vendor")
+
+        let unknown = Transaction(id: UUID().uuidString, amount: 10, vendor: vendor, categoryId: Category.groceries.id, date: .now)
+        await #expect(throws: ProviderError.notFound(id: unknown.id)) {
+            try await provider.updateTransaction(unknown)
+        }
+
+        let result = try await fetch(provider, filter: TransactionFilter(vendorSubstring: vendor))
+        #expect(result.isEmpty)
+    }
+
+    @Test(arguments: ProviderKind.allCases)
+    func updateTransaction_reEmitsStoredFilterScope(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        let vendor = uniqueVendor("Vendor")
+        let filter = TransactionFilter(categoryIds: [Category.groceries.id], vendorSubstring: vendor)
+
+        let original = Transaction(id: UUID().uuidString, amount: 10, vendor: vendor, categoryId: Category.groceries.id, date: .now)
+        try await provider.addTransactions([original])
+
+        let (stream, uuid) = await provider.transactionsStream()
+        var iterator = stream.makeAsyncIterator()
+        _ = await provider.fetchTransactions(uuid: uuid, filter: filter)
+        let initial = try #require(await iterator.nextSettled())
+        #expect(initial.data == [original])
+
+        let repriced = Transaction(id: original.id, amount: 42, vendor: vendor, categoryId: Category.groceries.id, date: original.date)
+        try await provider.updateTransaction(repriced)
+        let afterReprice = try #require(await iterator.nextSettled())
+        #expect(afterReprice.data == [repriced])
+
+        let recategorized = Transaction(id: original.id, amount: 42, vendor: vendor, categoryId: Category.dining.id, date: original.date)
+        try await provider.updateTransaction(recategorized)
+        let afterRecategorize = try #require(await iterator.nextSettled())
+        #expect(afterRecategorize.data.isEmpty)
     }
 
     // MARK: - fetchTransactions(uuid:filter:) — transactionIds

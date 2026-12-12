@@ -7,6 +7,8 @@ final class MockTransactionsProvider: TransactionsProviderProtocol, @unchecked S
     private(set) var fetchTransactionsCallCount = 0
     private(set) var lastFilter: TransactionFilter?
     private(set) var transactionsStreamCallCount = 0
+    /// Every transaction passed to a successful `updateTransaction(_:)`, in call order.
+    private(set) var updatedTransactions: [Transaction] = []
 
     private struct Subscription {
         let continuation: AsyncStream<DataState<Transaction>>.Continuation
@@ -60,13 +62,33 @@ final class MockTransactionsProvider: TransactionsProviderProtocol, @unchecked S
 
     func addTransactions(_ newTransactions: [Transaction]) async throws {
         if let error = stubbedError { throw error }
-        // Upsert, matching the provider contract: an existing id is replaced, not duplicated.
-        let newIds = Set(newTransactions.map(\.id))
-        stubbedTransactions.removeAll { newIds.contains($0.id) }
-        stubbedTransactions.append(contentsOf: newTransactions)
+        // Create-only and all or nothing, matching the provider contract.
+        if let duplicateId = newTransactions.firstDuplicateId {
+            throw ProviderError.alreadyExists(id: duplicateId)
+        }
+        let storedIds = Set(stubbedTransactions.map(\.id))
+        if let existing = newTransactions.first(where: { storedIds.contains($0.id) }) {
+            throw ProviderError.alreadyExists(id: existing.id)
+        }
 
-        // Re-emit only for streams that have been fetched (filter bound); never-fetched streams
-        // stay silent, matching the real registry's write-driven re-emit.
+        stubbedTransactions.append(contentsOf: newTransactions)
+        reEmitBoundStreams()
+    }
+
+    func updateTransaction(_ transaction: Transaction) async throws {
+        if let error = stubbedError { throw error }
+        guard let index = stubbedTransactions.firstIndex(where: { $0.id == transaction.id }) else {
+            throw ProviderError.notFound(id: transaction.id)
+        }
+
+        stubbedTransactions[index] = transaction
+        updatedTransactions.append(transaction)
+        reEmitBoundStreams()
+    }
+
+    /// Re-emit only for streams that have been fetched (filter bound); never-fetched streams
+    /// stay silent, matching the real registry's write-driven re-emit.
+    private func reEmitBoundStreams() {
         for id in streamRegistry.keys {
             guard let subscription = streamRegistry[id], let filter = subscription.filter else { continue }
             let settled = settledDataState(for: filter, lastData: subscription.lastData)

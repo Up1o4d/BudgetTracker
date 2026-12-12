@@ -114,13 +114,30 @@ actor InMemoryTransactionsProvider: TransactionsProviderProtocol {
 
     func addTransactions(_ newTransactions: [Transaction]) async throws {
         await simulatedLatency()
+        // Validate the whole batch before writing anything, so a rejected batch leaves no trace.
+        if let duplicateId = newTransactions.firstDuplicateId {
+            throw ProviderError.alreadyExists(id: duplicateId)
+        }
+        if let existing = newTransactions.first(where: { transactionsDict[$0.id] != nil }) {
+            throw ProviderError.alreadyExists(id: existing.id)
+        }
+
         for transaction in newTransactions {
             transactionsDict[transaction.id] = transaction
         }
 
-        // The provider is the sole writer, so re-emitting every registered stream here after
-        // appending is what keeps ActivityView's observation live. Future delete/edit paths
-        // must also go through the provider and poke the registry, or streams go stale.
+        // The provider is the sole writer, so every write path (add, update, and any future
+        // delete) must re-emit the registered streams here, or observers go stale.
+        await registry.refetchAll()
+    }
+
+    func updateTransaction(_ transaction: Transaction) async throws {
+        await simulatedLatency()
+        guard transactionsDict[transaction.id] != nil else {
+            throw ProviderError.notFound(id: transaction.id)
+        }
+
+        transactionsDict[transaction.id] = transaction
         await registry.refetchAll()
     }
 

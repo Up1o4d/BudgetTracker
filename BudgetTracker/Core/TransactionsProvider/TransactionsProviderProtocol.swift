@@ -22,5 +22,13 @@ protocol TransactionsProviderProtocol: Sendable {
     @discardableResult
     func fetchTransactions(uuid: UUID, filter: TransactionFilter) async -> Result<[Transaction], Error>
 
+    /// Create-only, all or nothing. Throws `ProviderError.alreadyExists(id:)` without writing
+    /// anything if any id is already stored or appears twice in the batch. On success, re-emits
+    /// every fetched stream with its stored filter.
     func addTransactions(_ newTransactions: [Transaction]) async throws
+
+    /// Replaces the stored transaction with the same id. Throws `ProviderError.notFound(id:)`
+    /// without writing anything if there is none. On success, re-emits every fetched stream with
+    /// its stored filter.
+    func updateTransaction(_ transaction: Transaction) async throws
 }

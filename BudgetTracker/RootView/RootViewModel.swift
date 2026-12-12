@@ -15,7 +15,7 @@ final class RootViewModel {
         state = .loading
         do {
             if !appSettings.didSeedCategories {
-                try await appDependencies.categoriesProvider.addCategories(Category.all)
+                try await seedCategories()
                 appSettings.didSeedCategories = true
             }
 
@@ -27,6 +27,17 @@ final class RootViewModel {
             state = .idle
         } catch {
             state = .error
+        }
+    }
+
+    /// `addCategories` is all or nothing, so `.alreadyExists` means an earlier seed fully
+    /// committed but the flag wasn't saved (e.g. the app was killed in between). Treat that as
+    /// seeded rather than failing setup on every launch.
+    private func seedCategories() async throws {
+        do {
+            try await appDependencies.categoriesProvider.addCategories(Category.all)
+        } catch ProviderError.alreadyExists {
+            return
         }
     }
 }

@@ -7,6 +7,8 @@ final class MockCategoriesProvider: CategoriesProviderProtocol, @unchecked Senda
     private(set) var fetchCategoriesCallCount = 0
     private(set) var addCategoriesCallCount = 0
     private(set) var categoriesStreamCallCount = 0
+    /// Every category passed to a successful `updateCategory(_:)`, in call order.
+    private(set) var updatedCategories: [BudgetTracker.Category] = []
 
     private struct Subscription {
         let continuation: AsyncStream<DataState<BudgetTracker.Category>>.Continuation
@@ -60,10 +62,33 @@ final class MockCategoriesProvider: CategoriesProviderProtocol, @unchecked Senda
     func addCategories(_ categories: [BudgetTracker.Category]) async throws {
         addCategoriesCallCount += 1
         if let error = stubbedError { throw error }
-        stubbedCategories.append(contentsOf: categories)
+        // Create-only and all or nothing, matching the provider contract.
+        if let duplicateId = categories.firstDuplicateId {
+            throw ProviderError.alreadyExists(id: duplicateId)
+        }
+        let storedIds = Set(stubbedCategories.map(\.id))
+        if let existing = categories.first(where: { storedIds.contains($0.id) }) {
+            throw ProviderError.alreadyExists(id: existing.id)
+        }
 
-        // Re-emit only for streams that have been fetched; never-fetched streams stay silent,
-        // matching the real registry's write-driven re-emit.
+        stubbedCategories.append(contentsOf: categories)
+        reEmitBoundStreams()
+    }
+
+    func updateCategory(_ category: BudgetTracker.Category) async throws {
+        if let error = stubbedError { throw error }
+        guard let index = stubbedCategories.firstIndex(where: { $0.id == category.id }) else {
+            throw ProviderError.notFound(id: category.id)
+        }
+
+        stubbedCategories[index] = category
+        updatedCategories.append(category)
+        reEmitBoundStreams()
+    }
+
+    /// Re-emit only for streams that have been fetched; never-fetched streams stay silent,
+    /// matching the real registry's write-driven re-emit.
+    private func reEmitBoundStreams() {
         for id in streamRegistry.keys {
             guard let subscription = streamRegistry[id], subscription.bound else { continue }
             let settled = settledDataState(lastData: subscription.lastData)

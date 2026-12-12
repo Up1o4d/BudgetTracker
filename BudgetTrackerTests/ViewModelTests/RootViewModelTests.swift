@@ -45,6 +45,27 @@ struct RootViewModelTests {
     }
 
     @Test
+    func runAppSetup_categoriesAlreadyStored_marksSeededAndSucceeds() async {
+        categoriesProvider.stubbedCategories = Category.all
+
+        await sut.runAppSetup()
+
+        #expect(sut.state == .idle)
+        #expect(appSettings.didSeedCategories)
+        #expect(categoriesProvider.stubbedCategories == Category.all)
+    }
+
+    @Test
+    func runAppSetup_seedFailsWithOtherError_setsErrorState() async {
+        categoriesProvider.stubbedError = NSError(domain: "test", code: 0)
+
+        await sut.runAppSetup()
+
+        #expect(sut.state == .error)
+        #expect(!appSettings.didSeedCategories)
+    }
+
+    @Test
     func runAppSetup_setsIsLoadingFalse_whenComplete() async {
         await sut.runAppSetup()
 

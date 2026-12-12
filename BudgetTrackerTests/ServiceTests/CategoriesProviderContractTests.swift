@@ -5,8 +5,10 @@ import Testing
 
 /// Contract tests for `CategoriesProviderProtocol`, run against every production provider so the
 /// observable behavior stays identical between them. Two halves:
-/// - Upsert contract (`addCategories(_:)`): a category whose id is new appends, while one whose
-///   id already exists updates that entry in place rather than duplicating it.
+/// - Write contract: `addCategories(_:)` is create-only and all or nothing — an id that is
+///   already stored, or repeated within the batch, throws `ProviderError.alreadyExists` and writes
+///   nothing. `updateCategory(_:)` replaces an existing category in place, throws
+///   `ProviderError.notFound` for an unknown id, and re-emits like any other write.
 /// - Stream contract (`categoriesStream()` / `fetchCategories(uuid:)`): the stream is a silent
 ///   channel until the first `fetchCategories` pushes content; every subsequent write re-emits to
 ///   every registered stream; and a stale in-flight fetch is superseded per uuid. Unlike
@@ -31,6 +33,10 @@ struct CategoriesProviderContractTests {
         }
     }
 
+    private let renamedGroceries = BudgetTracker.Category(
+        id: Category.groceries.id, name: "Renamed", symbolName: "star.fill", colorHex: "#000000"
+    )
+
     private func fetch(_ provider: any CategoriesProviderProtocol) async throws -> [BudgetTracker.Category] {
         let (stream, uuid) = await provider.categoriesStream()
         defer { withExtendedLifetime(stream) {} }
@@ -53,17 +59,90 @@ struct CategoriesProviderContractTests {
     // MARK: - addCategories(_:) — existing id
 
     @Test(arguments: ProviderKind.allCases)
-    func addCategories_withExistingId_updatesInPlaceRatherThanAppending(kind: ProviderKind) async throws {
+    func addCategories_withExistingId_throwsAlreadyExistsAndLeavesStoreUnchanged(kind: ProviderKind) async throws {
         let provider = try makeProvider(kind)
         try await provider.addCategories([.groceries])
 
-        let renamed = BudgetTracker.Category(
-            id: Category.groceries.id, name: "Renamed", symbolName: "star.fill", colorHex: "#000000"
-        )
-        try await provider.addCategories([renamed])
+        await #expect(throws: ProviderError.alreadyExists(id: Category.groceries.id)) {
+            try await provider.addCategories([renamedGroceries])
+        }
 
         let result = try await fetch(provider)
-        #expect(result == [renamed])
+        #expect(result == [.groceries])
+    }
+
+    @Test(arguments: ProviderKind.allCases)
+    func addCategories_batchWithOneExistingId_throwsAndWritesNothing(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        try await provider.addCategories([.groceries])
+
+        await #expect(throws: ProviderError.alreadyExists(id: Category.groceries.id)) {
+            try await provider.addCategories([.rent, renamedGroceries])
+        }
+
+        let result = try await fetch(provider)
+        #expect(result == [.groceries])
+    }
+
+    // MARK: - addCategories(_:) — duplicate ids within the batch
+
+    @Test(arguments: ProviderKind.allCases)
+    func addCategories_withDuplicateIdsInBatch_throwsAndWritesNothing(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+
+        await #expect(throws: ProviderError.alreadyExists(id: Category.groceries.id)) {
+            try await provider.addCategories([.groceries, renamedGroceries])
+        }
+
+        let result = try await fetch(provider)
+        #expect(result.isEmpty)
+    }
+
+    // MARK: - updateCategory(_:)
+
+    @Test(arguments: ProviderKind.allCases)
+    func updateCategory_withExistingId_replacesStoredCategory(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        try await provider.addCategories([.groceries])
+
+        try await provider.updateCategory(renamedGroceries)
+
+        let result = try await fetch(provider)
+        #expect(result == [renamedGroceries])
+    }
+
+    @Test(arguments: ProviderKind.allCases)
+    func updateCategory_withUnknownId_throwsNotFoundAndWritesNothing(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+
+        await #expect(throws: ProviderError.notFound(id: Category.groceries.id)) {
+            try await provider.updateCategory(.groceries)
+        }
+
+        let result = try await fetch(provider)
+        #expect(result.isEmpty)
+    }
+
+    @Test(arguments: ProviderKind.allCases)
+    func updateCategory_reEmitsToEveryFetchedStream(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        try await provider.addCategories([.groceries])
+
+        let (streamA, uuidA) = await provider.categoriesStream()
+        let (streamB, uuidB) = await provider.categoriesStream()
+        var iteratorA = streamA.makeAsyncIterator()
+        var iteratorB = streamB.makeAsyncIterator()
+        _ = await provider.fetchCategories(uuid: uuidA)
+        _ = await provider.fetchCategories(uuid: uuidB)
+        _ = try #require(await iteratorA.nextSettled())
+        _ = try #require(await iteratorB.nextSettled())
+
+        try await provider.updateCategory(renamedGroceries)
+
+        let updatedA = try #require(await iteratorA.nextSettled())
+        let updatedB = try #require(await iteratorB.nextSettled())
+        #expect(updatedA.data == [renamedGroceries])
+        #expect(updatedB.data == [renamedGroceries])
     }
 
     // MARK: - write-driven re-emit includes new category

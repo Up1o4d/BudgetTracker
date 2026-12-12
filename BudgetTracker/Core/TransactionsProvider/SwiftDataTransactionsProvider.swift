@@ -28,16 +28,46 @@ actor SwiftDataTransactionsProvider: TransactionsProviderProtocol {
     }
 
     func addTransactions(_ newTransactions: [Transaction]) async throws {
+        // Validate the whole batch before inserting anything. The explicit lookup is required:
+        // `@Attribute(.unique)` would otherwise turn an insert with a stored id into a silent upsert.
+        if let duplicateId = newTransactions.firstDuplicateId {
+            throw ProviderError.alreadyExists(id: duplicateId)
+        }
+        if let existing = try fetchStored(ids: newTransactions.map(\.id), limit: 1).first {
+            throw ProviderError.alreadyExists(id: existing.id)
+        }
+
         for newTransaction in newTransactions {
             modelContext.insert(StoredTransaction(transaction: newTransaction))
         }
 
         try modelContext.save()
 
-        // The provider is the sole writer, so re-emitting every registered stream here after a
-        // save is what keeps ActivityView's observation live. Future delete/edit paths must
-        // also go through the provider and poke the registry, or streams go stale.
+        // The provider is the sole writer, so every write path (add, update, and any future
+        // delete) must re-emit the registered streams here, or observers go stale.
         await registry.refetchAll()
+    }
+
+    func updateTransaction(_ transaction: Transaction) async throws {
+        guard let stored = try fetchStored(ids: [transaction.id], limit: 1).first else {
+            throw ProviderError.notFound(id: transaction.id)
+        }
+
+        stored.amount = transaction.amount
+        stored.vendor = transaction.vendor
+        stored.categoryId = transaction.categoryId
+        stored.date = transaction.date
+        try modelContext.save()
+
+        await registry.refetchAll()
+    }
+
+    private func fetchStored(ids: [String], limit: Int? = nil) throws -> [StoredTransaction] {
+        var descriptor = FetchDescriptor<StoredTransaction>(
+            predicate: #Predicate { ids.contains($0.id) }
+        )
+        descriptor.fetchLimit = limit
+        return try modelContext.fetch(descriptor)
     }
 
     private func fetchFiltered(_ filter: TransactionFilter) throws -> [Transaction] {

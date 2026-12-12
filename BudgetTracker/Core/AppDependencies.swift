@@ -8,7 +8,8 @@ struct AppDependencies {
     static func inMemory() -> AppDependencies {
         AppDependencies(
             transactionsProvider: InMemoryTransactionsProvider(),
-            categoriesProvider: InMemoryCategoriesProvider(),
+            // Starts empty so `RootViewModel.runAppSetup()` seeds it, exactly as in production.
+            categoriesProvider: InMemoryCategoriesProvider(categories: []),
             appSettings: InMemoryAppSettings()
         )
     }

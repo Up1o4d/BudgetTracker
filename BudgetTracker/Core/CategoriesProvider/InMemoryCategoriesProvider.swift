@@ -34,13 +34,30 @@ actor InMemoryCategoriesProvider: CategoriesProviderProtocol {
 
     func addCategories(_ categories: [Category]) async throws {
         await simulatedLatency()
+        // Validate the whole batch before writing anything, so a rejected batch leaves no trace.
+        if let duplicateId = categories.firstDuplicateId {
+            throw ProviderError.alreadyExists(id: duplicateId)
+        }
+        if let existing = categories.first(where: { categoriesDict[$0.id] != nil }) {
+            throw ProviderError.alreadyExists(id: existing.id)
+        }
+
         for category in categories {
             categoriesDict[category.id] = category
         }
 
-        // The provider is the sole writer, so re-emitting every registered stream here after
-        // appending is what keeps observation live. Future delete/edit paths must also go through
-        // the provider and poke the registry, or streams go stale.
+        // The provider is the sole writer, so every write path (add, update, and any future
+        // delete) must re-emit the registered streams here, or observers go stale.
+        await registry.refetchAll()
+    }
+
+    func updateCategory(_ category: Category) async throws {
+        await simulatedLatency()
+        guard categoriesDict[category.id] != nil else {
+            throw ProviderError.notFound(id: category.id)
+        }
+
+        categoriesDict[category.id] = category
         await registry.refetchAll()
     }
 
