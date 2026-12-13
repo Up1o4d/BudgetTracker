@@ -39,7 +39,7 @@ final class ReadmeScreenshotTests: XCTestCase {
 
         // Month Category Spending
         visible(in: app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Groceries'"))).tap()
-        XCTAssertTrue(app.staticTexts["Total"].waitForExistence(timeout: timeout))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'CATEGORY'")).firstMatch.waitForExistence(timeout: timeout))
         settle()
         capture("category", to: outputDir)
         app.navigationBars.buttons.firstMatch.tap()
