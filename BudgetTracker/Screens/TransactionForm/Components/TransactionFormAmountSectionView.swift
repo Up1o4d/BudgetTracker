@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct AddAmountSectionView: View {
+struct TransactionFormAmountSectionView: View {
     @Binding var amount: Decimal?
     let currencyCode: String
 
@@ -22,8 +22,8 @@ struct AddAmountSectionView: View {
     @Previewable @State var filledAmount: Decimal? = 1234.56
 
     VStack(spacing: 16) {
-        AddAmountSectionView(amount: $emptyAmount, currencyCode: "USD")
-        AddAmountSectionView(amount: $filledAmount, currencyCode: "USD")
+        TransactionFormAmountSectionView(amount: $emptyAmount, currencyCode: "USD")
+        TransactionFormAmountSectionView(amount: $filledAmount, currencyCode: "USD")
     }
     .padding()
 }

@@ -6,12 +6,12 @@ BudgetTracker is a small SwiftUI app for tracking personal transactions. The goa
 
 - **Home** — a month-by-month spending dashboard. Months are paged horizontally; each page shows a summary against the monthly budget, a month-to-date spending chart, and spending broken down by category.
 - **Activity** — the transaction list, grouped by date, with vendor search and category filtering.
-- **Add** — a sheet (opened from the tab bar's add button) for entering a transaction: amount, vendor (with suggestions from past vendors), category, and date (with quick-date shortcuts).
+- **Transaction form** (`TransactionFormView`) — a sheet for entering a transaction: amount, vendor (with suggestions from past vendors), category, and date (with quick-date shortcuts). Opened from the tab bar's add button (`AppSheet.addTransaction`) to create one, or from Transaction Detail's Edit button (`AppSheet.editTransaction`) to edit one: `TransactionFormViewModel.Mode.edit` prefills the form, keeps Save disabled until something changes, and saves through `updateTransaction`.
 - **Edit Budget** — a sheet (opened by tapping the budget column on Home's summary card) for setting the single app-wide monthly budget. The value is written to `AppSettings` only on Save; dismissing discards the draft.
 - **Month Category Spending** — pushed onto the Home stack (via `AppRoute.monthCategorySpending`) by tapping a category row on Home. Shows that category's transactions for the tapped month, kept live by its own provider stream. Placeholder UI for now.
-- **Transaction Detail** — pushed (via `AppRoute.transactionDetail`) by tapping a transaction row in Activity or Month Category Spending. The route carries the tapped `Transaction` and its `Category`; the ViewModel seeds its state with them so the screen renders immediately with no loading state, then subscribes to the transactions stream (filtered by `TransactionFilter.transactionIds`) and the categories stream so it stays live if the transaction or its category changes. A failed refresh keeps showing the last-known data; only a successful fetch that no longer finds the transaction shows "not found". The screen shows a summary card and a Details card (date, category).
+- **Transaction Detail** — pushed (via `AppRoute.transactionDetail`) by tapping a transaction row in Activity or Month Category Spending. The route carries the tapped `Transaction` and its `Category`; the ViewModel seeds its state with them so the screen renders immediately with no loading state, then subscribes to the transactions stream (filtered by `TransactionFilter.transactionIds`) and the categories stream so it stays live if the transaction or its category changes. A failed refresh keeps showing the last-known data; only a successful fetch that no longer finds the transaction shows "not found". The screen shows a summary card and a Details card (date, category), plus a toolbar Edit button that opens the transaction form in edit mode.
 
-Not yet implemented: editing and deleting transactions, and the planned Insights and Import tabs.
+Not yet implemented: deleting transactions, and the planned Insights and Import tabs.
 
 ## Layers
 

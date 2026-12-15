@@ -5,19 +5,22 @@ import Testing
 struct TransactionDetailViewModelTests {
     let transactionsProvider: MockTransactionsProvider
     let categoriesProvider: MockCategoriesProvider
+    let router: AppRouter
     let seed: Transaction
     let sut: TransactionDetailViewModel
 
     init() {
         transactionsProvider = MockTransactionsProvider()
         categoriesProvider = MockCategoriesProvider()
+        router = AppRouter()
         seed = Transaction(id: "1", amount: 10, vendor: "Whole Foods", categoryId: Category.groceries.id, date: .now)
         sut = TransactionDetailViewModel(
             transaction: seed,
             category: .groceries,
             transactionsProvider: transactionsProvider,
             categoriesProvider: categoriesProvider,
-            appSettings: InMemoryAppSettings()
+            appSettings: InMemoryAppSettings(),
+            router: router
         )
     }
 
@@ -37,7 +40,8 @@ struct TransactionDetailViewModelTests {
             category: .dining,
             transactionsProvider: transactionsProvider,
             categoriesProvider: categoriesProvider,
-            appSettings: InMemoryAppSettings()
+            appSettings: InMemoryAppSettings(),
+            router: router
         )
 
         #expect(viewModel.category == .unknown)
@@ -157,6 +161,38 @@ struct TransactionDetailViewModelTests {
         #expect(sut.category == .unknown)
     }
 
+    // MARK: - editTapped()
+
+    @Test
+    func editTapped_presentsEditTransactionSheet() {
+        sut.editTapped()
+
+        #expect(router.presentedSheet == .editTransaction(seed, .groceries))
+    }
+
+    @Test
+    func editTapped_presentsLatestTransaction() async throws {
+        transactionsProvider.stubbedTransactions = [seed]
+        await sut.loadData()
+        let updated = Transaction(id: seed.id, amount: 42, vendor: seed.vendor, categoryId: seed.categoryId, date: seed.date)
+        try await transactionsProvider.updateTransaction(updated)
+        await waitUntil { sut.transaction == updated }
+
+        sut.editTapped()
+
+        #expect(router.presentedSheet == .editTransaction(updated, .groceries))
+    }
+
+    @Test
+    func editTapped_transactionMissing_doesNothing() async {
+        await sut.loadData()
+        await waitUntil { sut.transaction == nil }
+
+        sut.editTapped()
+
+        #expect(router.presentedSheet == nil)
+    }
+
     // MARK: - deinit
 
     @Test
@@ -166,7 +202,8 @@ struct TransactionDetailViewModelTests {
             category: .groceries,
             transactionsProvider: transactionsProvider,
             categoriesProvider: categoriesProvider,
-            appSettings: InMemoryAppSettings()
+            appSettings: InMemoryAppSettings(),
+            router: router
         )
         await viewModel?.loadData()
         #expect(transactionsProvider.activeStreamCount == 1)

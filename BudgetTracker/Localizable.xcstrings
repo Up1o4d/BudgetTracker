@@ -226,7 +226,7 @@
         }
       }
     },
-    "screen.add.date.daysAgo" : {
+    "screen.transactionForm.date.daysAgo" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -279,7 +279,7 @@
         }
       }
     },
-    "screen.add.date.today" : {
+    "screen.transactionForm.date.today" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -296,7 +296,7 @@
         }
       }
     },
-    "screen.add.date.yesterday" : {
+    "screen.transactionForm.date.yesterday" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -313,7 +313,7 @@
         }
       }
     },
-    "screen.add.error.message" : {
+    "screen.transactionForm.error.message" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -330,7 +330,7 @@
         }
       }
     },
-    "screen.add.error.title" : {
+    "screen.transactionForm.error.title" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -347,7 +347,41 @@
         }
       }
     },
-    "screen.add.title" : {
+    "screen.transactionForm.save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shrani"
+          }
+        }
+      }
+    },
+    "screen.transactionForm.saveChanges" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save changes"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shrani spremembe"
+          }
+        }
+      }
+    },
+    "screen.transactionForm.title" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -360,6 +394,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dodaj transakcijo"
+          }
+        }
+      }
+    },
+    "screen.transactionForm.title.edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit transaction"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uredi transakcijo"
           }
         }
       }

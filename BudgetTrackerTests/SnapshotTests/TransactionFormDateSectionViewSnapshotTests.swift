@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 
 @Suite(.snapshots(record: .missing))
-struct AddDateSectionViewSnapshotTests {
+struct TransactionFormDateSectionViewSnapshotTests {
     // Fixed anchor passed as `referenceDate` so "today" means this exact instant, not the
     // real system clock — keeps both the header text and the quick-date highlight stable
     // regardless of which day the suite runs on.
@@ -18,8 +18,8 @@ struct AddDateSectionViewSnapshotTests {
     // MARK: - Today selected
 
     @Test
-    func addDateSectionView_todaySelected_light() {
-        let view = AddDateSectionView(
+    func transactionFormDateSectionView_todaySelected_light() {
+        let view = TransactionFormDateSectionView(
             date: .constant(Self.referenceDate),
             quickDateOptions: Self.quickDateOptions,
             referenceDate: Self.referenceDate
@@ -29,8 +29,8 @@ struct AddDateSectionViewSnapshotTests {
     }
 
     @Test
-    func addDateSectionView_todaySelected_dark() {
-        let view = AddDateSectionView(
+    func transactionFormDateSectionView_todaySelected_dark() {
+        let view = TransactionFormDateSectionView(
             date: .constant(Self.referenceDate),
             quickDateOptions: Self.quickDateOptions,
             referenceDate: Self.referenceDate
@@ -42,9 +42,9 @@ struct AddDateSectionViewSnapshotTests {
     // MARK: - Yesterday selected
 
     @Test
-    func addDateSectionView_yesterdaySelected_light() {
+    func transactionFormDateSectionView_yesterdaySelected_light() {
         let yesterday = QuickDateOption(daysAgo: 1).toDate(from: Self.referenceDate)
-        let view = AddDateSectionView(
+        let view = TransactionFormDateSectionView(
             date: .constant(yesterday),
             quickDateOptions: Self.quickDateOptions,
             referenceDate: Self.referenceDate
@@ -54,9 +54,9 @@ struct AddDateSectionViewSnapshotTests {
     }
 
     @Test
-    func addDateSectionView_yesterdaySelected_dark() {
+    func transactionFormDateSectionView_yesterdaySelected_dark() {
         let yesterday = QuickDateOption(daysAgo: 1).toDate(from: Self.referenceDate)
-        let view = AddDateSectionView(
+        let view = TransactionFormDateSectionView(
             date: .constant(yesterday),
             quickDateOptions: Self.quickDateOptions,
             referenceDate: Self.referenceDate
@@ -68,8 +68,8 @@ struct AddDateSectionViewSnapshotTests {
     // MARK: - Custom date, no quick option selected
 
     @Test
-    func addDateSectionView_customDateSelected_light() {
-        let view = AddDateSectionView(
+    func transactionFormDateSectionView_customDateSelected_light() {
+        let view = TransactionFormDateSectionView(
             date: .constant(Self.referenceDate),
             quickDateOptions: Self.quickDateOptions
         )
@@ -78,8 +78,8 @@ struct AddDateSectionViewSnapshotTests {
     }
 
     @Test
-    func addDateSectionView_customDateSelected_dark() {
-        let view = AddDateSectionView(
+    func transactionFormDateSectionView_customDateSelected_dark() {
+        let view = TransactionFormDateSectionView(
             date: .constant(Self.referenceDate),
             quickDateOptions: Self.quickDateOptions
         )

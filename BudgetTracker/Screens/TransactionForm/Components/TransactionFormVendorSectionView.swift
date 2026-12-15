@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct AddVendorSectionView: View {
+struct TransactionFormVendorSectionView: View {
     @Binding var vendor: String
     let suggestedVendors: [String]
     let isLoading: Bool
@@ -29,8 +29,8 @@ struct AddVendorSectionView: View {
     @Previewable @State var vendor = "Whole Foods"
 
     VStack(spacing: 16) {
-        AddVendorSectionView(vendor: $vendor, suggestedVendors: [], isLoading: true)
-        AddVendorSectionView(vendor: $vendor, suggestedVendors: ["Whole Foods", "Uber", "Netflix"], isLoading: false)
+        TransactionFormVendorSectionView(vendor: $vendor, suggestedVendors: [], isLoading: true)
+        TransactionFormVendorSectionView(vendor: $vendor, suggestedVendors: ["Whole Foods", "Uber", "Netflix"], isLoading: false)
     }
     .padding()
 }

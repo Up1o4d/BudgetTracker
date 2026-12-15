@@ -1,7 +1,18 @@
 import Foundation
 
+/// Backs the transaction form sheet, which both creates a transaction (`.add`) and edits an
+/// existing one (`.edit`).
 @Observable
-final class AddViewModel {
+final class TransactionFormViewModel {
+    enum Mode: Equatable {
+        case add
+        /// The category is the one the caller already shows for the transaction, so the form can
+        /// preselect it before categories load.
+        case edit(Transaction, Category)
+    }
+
+    let mode: Mode
+
     private let transactionsProvider: any TransactionsProviderProtocol
     private let categoriesProvider: any CategoriesProviderProtocol
     private let appSettings: any AppSettingsProtocol
@@ -25,6 +36,7 @@ final class AddViewModel {
     private let onSaved: (() -> Void)?
 
     init(
+        mode: Mode = .add,
         transactionsProvider: any TransactionsProviderProtocol,
         categoriesProvider: any CategoriesProviderProtocol,
         appSettings: any AppSettingsProtocol,
@@ -34,6 +46,14 @@ final class AddViewModel {
         self.categoriesProvider = categoriesProvider
         self.appSettings = appSettings
         self.onSaved = onSaved
+        self.mode = mode
+
+        if case let .edit(transaction, category) = mode {
+            amount = transaction.amount
+            vendor = transaction.vendor
+            selectedCategory = category
+            date = transaction.date
+        }
     }
 
     /// Provider streams never finish, so cancel the observers to terminate them and let the
@@ -46,9 +66,40 @@ final class AddViewModel {
 
 // MARK: - Form state
 
-extension AddViewModel {
+extension TransactionFormViewModel {
     var isFormValid: Bool {
-        !vendor.trimmingCharacters(in: .whitespaces).isEmpty && amount != nil && selectedCategory != nil
+        !trimmedVendor.isEmpty && amount != nil && selectedCategory != nil
+    }
+
+    /// Always `true` when adding. When editing, `true` once any field differs from the original.
+    var hasChanges: Bool {
+        guard case let .edit(original, _) = mode else { return true }
+        return trimmedVendor != original.vendor
+            || amount != original.amount
+            || selectedCategory?.id != original.categoryId
+            || date != original.date
+    }
+
+    var canSave: Bool {
+        isFormValid && hasChanges && !isSaving
+    }
+
+    var title: LocalizedStringResource {
+        switch mode {
+        case .add: "screen.transactionForm.title"
+        case .edit: "screen.transactionForm.title.edit"
+        }
+    }
+
+    var saveButtonTitle: LocalizedStringResource {
+        switch mode {
+        case .add: "screen.transactionForm.save"
+        case .edit: "screen.transactionForm.saveChanges"
+        }
+    }
+
+    private var trimmedVendor: String {
+        vendor.trimmingCharacters(in: .whitespaces)
     }
 
     var suggestedVendors: [String] {
@@ -74,13 +125,18 @@ extension AddViewModel {
 
 // MARK: - Saving
 
-extension AddViewModel {
+extension TransactionFormViewModel {
     func save() {
         guard let amount = amount, let selectedCategory = selectedCategory, isFormValid else { return }
+        let id: String
+        switch mode {
+        case .add: id = UUID().uuidString
+        case let .edit(original, _): id = original.id
+        }
         let transaction = Transaction(
-            id: UUID().uuidString,
+            id: id,
             amount: amount,
-            vendor: vendor.trimmingCharacters(in: .whitespaces),
+            vendor: trimmedVendor,
             categoryId: selectedCategory.id,
             date: date
         )
@@ -88,7 +144,12 @@ extension AddViewModel {
         Task {
             isSaving = true
             do {
-                try await transactionsProvider.addTransactions([transaction])
+                switch mode {
+                case .add:
+                    try await transactionsProvider.addTransactions([transaction])
+                case .edit:
+                    try await transactionsProvider.updateTransaction(transaction)
+                }
                 onSaved?()
             } catch {
                 showErrorAlert = true
@@ -100,7 +161,7 @@ extension AddViewModel {
 
 // MARK: - Loading
 
-extension AddViewModel {
+extension TransactionFormViewModel {
     @discardableResult
     func loadTransactions() async -> Result<[Transaction], Error> {
         var streamUUID: UUID
@@ -134,7 +195,7 @@ extension AddViewModel {
 
 // MARK: - Stream observers
 
-extension AddViewModel {
+extension TransactionFormViewModel {
     func setUpTransactionsStreamObserver() async -> (Task<Void, Never>, UUID) {
         transactionsObserverTask?.cancel()
         let (transactionProviderStream, uuid) = await transactionsProvider.transactionsStream()
@@ -154,7 +215,15 @@ extension AddViewModel {
         let (categoryProviderStream, uuid) = await categoriesProvider.categoriesStream()
         let observerTask = Task { [weak self] in
             for await state in categoryProviderStream {
-                self?.categoriesState = state
+                guard let self else { return }
+                categoriesState = state
+                // Chips match the selection by whole-value equality, so swap in the stored copy
+                // if the selected category was renamed or recolored since it was handed to us.
+                if let selected = selectedCategory,
+                   let stored = state.data.first(where: { $0.id == selected.id }),
+                   stored != selected {
+                    selectedCategory = stored
+                }
             }
         }
 

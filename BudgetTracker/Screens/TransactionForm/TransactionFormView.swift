@@ -1,19 +1,19 @@
 import SwiftUI
 
-struct AddView: View {
+struct TransactionFormView: View {
     @Environment(\.dismiss) var dismiss
-    @State var viewModel: AddViewModel
+    @State var viewModel: TransactionFormViewModel
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetHeader(title: "screen.add.title", onClose: { dismiss() })
+            SheetHeader(title: viewModel.title, onClose: { dismiss() })
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    AddAmountSectionView(amount: $viewModel.amount, currencyCode: viewModel.currencyCode)
+                    TransactionFormAmountSectionView(amount: $viewModel.amount, currencyCode: viewModel.currencyCode)
 
                     LabeledSection(leading: "VENDOR") { // TODO: Localize
-                        AddVendorSectionView(
+                        TransactionFormVendorSectionView(
                             vendor: $viewModel.vendor,
                             suggestedVendors: viewModel.suggestedVendors,
                             isLoading: viewModel.transactionsState.loadingState == .loading
@@ -21,7 +21,7 @@ struct AddView: View {
                     }
 
                     LabeledSection(leading: "CATEGORY") { // TODO: Localize
-                        AddCategorySectionView(
+                        TransactionFormCategorySectionView(
                             categories: viewModel.categoriesState.data,
                             selectedCategory: $viewModel.selectedCategory,
                             isLoading: viewModel.categoriesState.loadingState == .loading
@@ -29,14 +29,16 @@ struct AddView: View {
                     }
 
                     LabeledSection(leading: "DATE") { // TODO: Localize
-                        AddDateSectionView(date: $viewModel.date, quickDateOptions: viewModel.quickDateOptions)
+                        TransactionFormDateSectionView(date: $viewModel.date, quickDateOptions: viewModel.quickDateOptions)
                     }
 
-                    Button("Save") {
+                    Button {
                         viewModel.save()
+                    } label: {
+                        Text(viewModel.saveButtonTitle)
                     }
                     .buttonStyle(PrimaryButtonStyle(isFullWidth: true))
-                    .disabled(!viewModel.isFormValid || viewModel.isSaving)
+                    .disabled(!viewModel.canSave)
                 }
             }
         }
@@ -51,15 +53,15 @@ struct AddView: View {
         .scrollContentBackground(.hidden)
         .task { await viewModel.loadTransactions() }
         .task { await viewModel.loadCategories() }
-        .alert("screen.add.error.title", isPresented: $viewModel.showErrorAlert) {
+        .alert("screen.transactionForm.error.title", isPresented: $viewModel.showErrorAlert) {
         } message: {
-            Text("screen.add.error.message")
+            Text("screen.transactionForm.error.message")
         }
     }
 }
 
 #Preview {
-    AddView(viewModel: .init(
+    TransactionFormView(viewModel: .init(
         transactionsProvider: InMemoryTransactionsProvider(),
         categoriesProvider: InMemoryCategoriesProvider(),
         appSettings: InMemoryAppSettings()

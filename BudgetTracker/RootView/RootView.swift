@@ -41,7 +41,15 @@ struct RootView: View {
                 .sheet(item: router.presentedSheetBinding) { sheet in
                     switch sheet {
                     case .addTransaction:
-                        AddView(viewModel: .init(
+                        TransactionFormView(viewModel: .init(
+                            transactionsProvider: viewModel.appDependencies.transactionsProvider,
+                            categoriesProvider: viewModel.appDependencies.categoriesProvider,
+                            appSettings: viewModel.appDependencies.appSettings,
+                            onSaved: { router.presentedSheet = nil }
+                        ))
+                    case let .editTransaction(transaction, category):
+                        TransactionFormView(viewModel: .init(
+                            mode: .edit(transaction, category),
                             transactionsProvider: viewModel.appDependencies.transactionsProvider,
                             categoriesProvider: viewModel.appDependencies.categoriesProvider,
                             appSettings: viewModel.appDependencies.appSettings,
@@ -88,7 +96,8 @@ struct RootView: View {
                 category: category,
                 transactionsProvider: viewModel.appDependencies.transactionsProvider,
                 categoriesProvider: viewModel.appDependencies.categoriesProvider,
-                appSettings: viewModel.appDependencies.appSettings
+                appSettings: viewModel.appDependencies.appSettings,
+                router: router
             ))
         }
     }

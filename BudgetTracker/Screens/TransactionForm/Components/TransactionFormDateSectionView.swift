@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct AddDateSectionView: View {
+struct TransactionFormDateSectionView: View {
     @Binding var date: Date
     let quickDateOptions: [QuickDateOption]
     var referenceDate: Date = .now
@@ -48,9 +48,9 @@ struct AddDateSectionView: View {
 
     private func quickDateLabel(daysAgo: Int) -> String {
         switch daysAgo {
-        case 0: String(localized: "screen.add.date.today")
-        case 1: String(localized: "screen.add.date.yesterday")
-        default: String(localized: "screen.add.date.daysAgo", defaultValue: "\(daysAgo) days ago")
+        case 0: String(localized: "screen.transactionForm.date.today")
+        case 1: String(localized: "screen.transactionForm.date.yesterday")
+        default: String(localized: "screen.transactionForm.date.daysAgo", defaultValue: "\(daysAgo) days ago")
         }
     }
 }
@@ -64,6 +64,6 @@ struct AddDateSectionView: View {
         QuickDateOption(daysAgo: 2),
     ]
 
-    AddDateSectionView(date: $date, quickDateOptions: options)
+    TransactionFormDateSectionView(date: $date, quickDateOptions: options)
         .padding()
 }

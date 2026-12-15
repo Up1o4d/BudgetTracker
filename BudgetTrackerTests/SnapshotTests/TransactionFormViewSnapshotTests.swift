@@ -4,22 +4,22 @@ import SwiftUI
 import Testing
 
 @Suite(.snapshots(record: .missing))
-struct AddViewSnapshotTests {
+struct TransactionFormViewSnapshotTests {
     // MARK: - Empty
 
     /// `.task` loaders are attached but not awaited here, so the vendor/category sections
     /// render in their loading state — that's covered in detail by the section-level tests;
     /// this is purely a whole-screen layout/composition check.
     @Test
-    func addView_empty_light() {
-        let view = AddView(viewModel: makeViewModel())
+    func transactionFormView_empty_light() {
+        let view = TransactionFormView(viewModel: makeViewModel())
             .frame(width: 375, height: 700)
         assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .light)))
     }
 
     @Test
-    func addView_empty_dark() {
-        let view = AddView(viewModel: makeViewModel())
+    func transactionFormView_empty_dark() {
+        let view = TransactionFormView(viewModel: makeViewModel())
             .frame(width: 375, height: 700)
         assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .dark)))
     }
@@ -27,33 +27,55 @@ struct AddViewSnapshotTests {
     // MARK: - Filled
 
     @Test
-    func addView_filled_light() {
+    func transactionFormView_filled_light() {
         let viewModel = makeViewModel()
         viewModel.amount = 42.50
         viewModel.vendor = "Test Vendor"
         viewModel.selectedCategory = .groceries
         viewModel.date = Date(timeIntervalSince1970: 1_700_000_000)
 
-        let view = AddView(viewModel: viewModel)
+        let view = TransactionFormView(viewModel: viewModel)
             .frame(width: 375, height: 700)
         assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .light)))
     }
 
     @Test
-    func addView_filled_dark() {
+    func transactionFormView_filled_dark() {
         let viewModel = makeViewModel()
         viewModel.amount = 42.50
         viewModel.vendor = "Test Vendor"
         viewModel.selectedCategory = .groceries
         viewModel.date = Date(timeIntervalSince1970: 1_700_000_000)
 
-        let view = AddView(viewModel: viewModel)
+        let view = TransactionFormView(viewModel: viewModel)
             .frame(width: 375, height: 700)
         assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .dark)))
     }
 
-    private func makeViewModel() -> AddViewModel {
-        let viewModel = AddViewModel(
+    // MARK: - Edit mode
+
+    @Test
+    func transactionFormView_edit_light() {
+        let view = TransactionFormView(viewModel: makeViewModel(mode: .edit(editedTransaction, .groceries)))
+            .frame(width: 375, height: 700)
+        assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .light)))
+    }
+
+    @Test
+    func transactionFormView_edit_dark() {
+        let view = TransactionFormView(viewModel: makeViewModel(mode: .edit(editedTransaction, .groceries)))
+            .frame(width: 375, height: 700)
+        assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .dark)))
+    }
+
+    private let editedTransaction = Transaction(
+        id: "edit-1", amount: 54.32, vendor: "Whole Foods", categoryId: Category.groceries.id,
+        date: Date(timeIntervalSince1970: 1_699_000_000)
+    )
+
+    private func makeViewModel(mode: TransactionFormViewModel.Mode = .add) -> TransactionFormViewModel {
+        let viewModel = TransactionFormViewModel(
+            mode: mode,
             transactionsProvider: InMemoryTransactionsProvider(),
             categoriesProvider: InMemoryCategoriesProvider(),
             appSettings: InMemoryAppSettings()
@@ -66,7 +88,9 @@ struct AddViewSnapshotTests {
             loadingState: .idle,
             data: BudgetTracker.Category.all
         )
-        viewModel.date = Date(timeIntervalSince1970: 1_700_000_000)
+        if mode == .add {
+            viewModel.date = Date(timeIntervalSince1970: 1_700_000_000)
+        }
         return viewModel
     }
 

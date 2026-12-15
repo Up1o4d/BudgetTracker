@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 
-struct AddViewModelTests {
+struct TransactionFormViewModelTests {
     let transactionsProvider: MockTransactionsProvider
     let categoriesProvider: MockCategoriesProvider
     let appSettings: InMemoryAppSettings
@@ -13,8 +13,17 @@ struct AddViewModelTests {
         appSettings = InMemoryAppSettings()
     }
 
-    private func makeSUT(onSaved: (() -> Void)? = nil) -> AddViewModel {
-        AddViewModel(
+    private let original = Transaction(
+        id: "edit-1", amount: 12.5, vendor: "Whole Foods", categoryId: Category.groceries.id,
+        date: Date(timeIntervalSince1970: 1_700_000_000)
+    )
+
+    private func makeSUT(
+        mode: TransactionFormViewModel.Mode = .add,
+        onSaved: (() -> Void)? = nil
+    ) -> TransactionFormViewModel {
+        TransactionFormViewModel(
+            mode: mode,
             transactionsProvider: transactionsProvider,
             categoriesProvider: categoriesProvider,
             appSettings: appSettings,
@@ -257,6 +266,150 @@ struct AddViewModelTests {
         #expect(savedCallCount == 0)
         #expect(sut.isSaving == false)
         #expect(transactionsProvider.stubbedTransactions.isEmpty)
+    }
+
+    // MARK: - Edit mode
+
+    @Test
+    func init_editMode_prefillsFormFromTransaction() {
+        let sut = makeSUT(mode: .edit(original, .groceries))
+
+        #expect(sut.amount == original.amount)
+        #expect(sut.vendor == original.vendor)
+        #expect(sut.selectedCategory == .groceries)
+        #expect(sut.date == original.date)
+        #expect(sut.isFormValid)
+    }
+
+    @Test
+    func hasChanges_addMode_alwaysTrue() {
+        let sut = makeSUT()
+        #expect(sut.hasChanges)
+    }
+
+    @Test
+    func hasChanges_editMode_falseUntilAFieldChanges() {
+        let sut = makeSUT(mode: .edit(original, .groceries))
+        #expect(sut.hasChanges == false)
+
+        sut.amount = 99
+        #expect(sut.hasChanges)
+
+        sut.amount = original.amount
+        sut.selectedCategory = .dining
+        #expect(sut.hasChanges)
+    }
+
+    @Test
+    func hasChanges_editMode_ignoresSurroundingWhitespaceInVendor() {
+        let sut = makeSUT(mode: .edit(original, .groceries))
+        sut.vendor = "  \(original.vendor)  "
+        #expect(sut.hasChanges == false)
+    }
+
+    @Test
+    func canSave_editMode_falseWithoutChanges() {
+        let sut = makeSUT(mode: .edit(original, .groceries))
+        #expect(sut.canSave == false)
+
+        sut.vendor = "Trader Joe's"
+        #expect(sut.canSave)
+    }
+
+    @Test
+    func canSave_addMode_followsFormValidity() {
+        let sut = makeSUT()
+        #expect(sut.canSave == false)
+
+        sut.vendor = "Coffee Shop"
+        sut.amount = 5
+        sut.selectedCategory = .dining
+        #expect(sut.canSave)
+    }
+
+    @Test
+    func titles_reflectMode() {
+        let add = makeSUT()
+        let edit = makeSUT(mode: .edit(original, .groceries))
+
+        #expect(String(localized: add.title) == String(localized: "screen.transactionForm.title"))
+        #expect(String(localized: add.saveButtonTitle) == String(localized: "screen.transactionForm.save"))
+        #expect(String(localized: edit.title) == String(localized: "screen.transactionForm.title.edit"))
+        #expect(String(localized: edit.saveButtonTitle) == String(localized: "screen.transactionForm.saveChanges"))
+    }
+
+    // MARK: - save() edit mode
+
+    @Test
+    func save_editMode_updatesTransactionKeepingId() async throws {
+        transactionsProvider.stubbedTransactions = [original]
+        let sut = makeSUT(mode: .edit(original, .groceries))
+        sut.vendor = "  Trader Joe's  "
+        sut.amount = 30
+        sut.selectedCategory = .dining
+
+        sut.save()
+        await waitUntil { !transactionsProvider.updatedTransactions.isEmpty }
+
+        let expected = Transaction(id: original.id, amount: 30, vendor: "Trader Joe's", categoryId: Category.dining.id, date: original.date)
+        #expect(transactionsProvider.updatedTransactions == [expected])
+        #expect(transactionsProvider.stubbedTransactions == [expected])
+    }
+
+    @Test
+    func save_editMode_callsOnSaved() async {
+        transactionsProvider.stubbedTransactions = [original]
+        var savedCallCount = 0
+        let sut = makeSUT(mode: .edit(original, .groceries), onSaved: { savedCallCount += 1 })
+        sut.amount = 30
+
+        sut.save()
+        await waitUntil { savedCallCount == 1 }
+
+        #expect(savedCallCount == 1)
+        #expect(sut.isSaving == false)
+    }
+
+    @Test
+    func save_editMode_notFoundShowsErrorAlert() async {
+        var savedCallCount = 0
+        let sut = makeSUT(mode: .edit(original, .groceries), onSaved: { savedCallCount += 1 })
+        sut.amount = 30
+
+        sut.save()
+        await waitUntil { sut.showErrorAlert }
+
+        #expect(sut.showErrorAlert)
+        #expect(savedCallCount == 0)
+        #expect(transactionsProvider.stubbedTransactions.isEmpty)
+    }
+
+    // MARK: - loadCategories() selection refresh
+
+    @Test
+    func loadCategories_replacesSelectedCategoryWithStoredVersion() async {
+        let renamedGroceries = BudgetTracker.Category(
+            id: Category.groceries.id, name: "Food", symbolName: "fork.knife", colorHex: "#000000"
+        )
+        categoriesProvider.stubbedCategories = [renamedGroceries, .dining]
+        let sut = makeSUT(mode: .edit(original, .groceries))
+
+        await sut.loadCategories()
+        await waitUntil { sut.selectedCategory == renamedGroceries }
+
+        #expect(sut.selectedCategory == renamedGroceries)
+    }
+
+    @Test
+    func loadCategories_leavesSelectionUnchangedWhenAlreadyCurrent() async {
+        categoriesProvider.stubbedCategories = Category.all
+        let sut = makeSUT()
+        sut.selectedCategory = .dining
+
+        await sut.loadCategories()
+        await waitUntil { sut.categoriesState.data == Category.all }
+
+        #expect(sut.selectedCategory == .dining)
     }
 
     // MARK: - quickDateOptions

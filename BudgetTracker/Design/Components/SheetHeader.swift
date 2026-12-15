@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Title + circular close button shown at the top of every modal sheet.
 struct SheetHeader: View {
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     let onClose: () -> Void
 
     var body: some View {
@@ -27,7 +27,7 @@ struct SheetHeader: View {
 }
 
 #Preview {
-    SheetHeader(title: "screen.add.title", onClose: {})
+    SheetHeader(title: "screen.transactionForm.title", onClose: {})
         .padding(.horizontal, 16)
         .screenDefaults()
 }

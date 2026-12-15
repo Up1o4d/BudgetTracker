@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct AddCategorySectionView: View {
+struct TransactionFormCategorySectionView: View {
     let categories: [Category]
     @Binding var selectedCategory: Category?
     let isLoading: Bool
@@ -35,8 +35,8 @@ struct AddCategorySectionView: View {
     @Previewable @State var selectedCategory: Category? = .groceries
 
     VStack(spacing: 16) {
-        AddCategorySectionView(categories: [], selectedCategory: $selectedCategory, isLoading: true)
-        AddCategorySectionView(categories: Category.all, selectedCategory: $selectedCategory, isLoading: false)
+        TransactionFormCategorySectionView(categories: [], selectedCategory: $selectedCategory, isLoading: true)
+        TransactionFormCategorySectionView(categories: Category.all, selectedCategory: $selectedCategory, isLoading: false)
     }
     .padding()
 }

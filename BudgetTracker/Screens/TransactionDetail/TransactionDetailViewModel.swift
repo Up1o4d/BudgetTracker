@@ -10,6 +10,7 @@ final class TransactionDetailViewModel {
     private let transactionsProvider: any TransactionsProviderProtocol
     private let categoriesProvider: any CategoriesProviderProtocol
     private let appSettings: any AppSettingsProtocol
+    private let router: AppRouter
 
     private var transactionsObserverTask: Task<Void, Never>?
     private var categoriesObserverTask: Task<Void, Never>?
@@ -46,7 +47,8 @@ final class TransactionDetailViewModel {
         category: Category,
         transactionsProvider: any TransactionsProviderProtocol,
         categoriesProvider: any CategoriesProviderProtocol,
-        appSettings: any AppSettingsProtocol
+        appSettings: any AppSettingsProtocol,
+        router: AppRouter
     ) {
         self.transactionId = transaction.id
         self.seededCategory = category
@@ -54,6 +56,7 @@ final class TransactionDetailViewModel {
         self.transactionsProvider = transactionsProvider
         self.categoriesProvider = categoriesProvider
         self.appSettings = appSettings
+        self.router = router
     }
 
     /// Provider streams never finish, so cancel the observers to terminate them and let the
@@ -61,6 +64,12 @@ final class TransactionDetailViewModel {
     isolated deinit {
         transactionsObserverTask?.cancel()
         categoriesObserverTask?.cancel()
+    }
+
+    /// Opens the transaction form in edit mode for what the screen currently shows.
+    func editTapped() {
+        guard let transaction else { return }
+        router.presentedSheet = .editTransaction(transaction, category)
     }
 
     /// The screen is already showing the seed, so nothing waits on this; it subscribes both

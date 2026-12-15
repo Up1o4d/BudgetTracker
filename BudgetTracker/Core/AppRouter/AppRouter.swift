@@ -1,8 +1,9 @@
 import SwiftUI
 
-enum AppSheet: Identifiable {
+enum AppSheet: Identifiable, Hashable {
     case addTransaction
     case editBudget
+    case editTransaction(Transaction, Category)
 
     var id: Self { self }
 }

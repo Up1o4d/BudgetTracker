@@ -4,19 +4,19 @@ import SwiftUI
 import Testing
 
 @Suite(.snapshots(record: .missing))
-struct AddVendorSectionViewSnapshotTests {
+struct TransactionFormVendorSectionViewSnapshotTests {
     // MARK: - Loading
 
     @Test
-    func addVendorSectionView_loading_light() {
-        let view = AddVendorSectionView(vendor: .constant(""), suggestedVendors: [], isLoading: true)
+    func transactionFormVendorSectionView_loading_light() {
+        let view = TransactionFormVendorSectionView(vendor: .constant(""), suggestedVendors: [], isLoading: true)
             .frame(width: 350)
         assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .light)))
     }
 
     @Test
-    func addVendorSectionView_loading_dark() {
-        let view = AddVendorSectionView(vendor: .constant(""), suggestedVendors: [], isLoading: true)
+    func transactionFormVendorSectionView_loading_dark() {
+        let view = TransactionFormVendorSectionView(vendor: .constant(""), suggestedVendors: [], isLoading: true)
             .frame(width: 350)
         assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .dark)))
     }
@@ -24,15 +24,15 @@ struct AddVendorSectionViewSnapshotTests {
     // MARK: - No suggestions
 
     @Test
-    func addVendorSectionView_noSuggestions_light() {
-        let view = AddVendorSectionView(vendor: .constant(""), suggestedVendors: [], isLoading: false)
+    func transactionFormVendorSectionView_noSuggestions_light() {
+        let view = TransactionFormVendorSectionView(vendor: .constant(""), suggestedVendors: [], isLoading: false)
             .frame(width: 350)
         assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .light)))
     }
 
     @Test
-    func addVendorSectionView_noSuggestions_dark() {
-        let view = AddVendorSectionView(vendor: .constant(""), suggestedVendors: [], isLoading: false)
+    func transactionFormVendorSectionView_noSuggestions_dark() {
+        let view = TransactionFormVendorSectionView(vendor: .constant(""), suggestedVendors: [], isLoading: false)
             .frame(width: 350)
         assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .dark)))
     }
@@ -40,8 +40,8 @@ struct AddVendorSectionViewSnapshotTests {
     // MARK: - Suggestions, one selected
 
     @Test
-    func addVendorSectionView_withSuggestionsOneSelected_light() {
-        let view = AddVendorSectionView(
+    func transactionFormVendorSectionView_withSuggestionsOneSelected_light() {
+        let view = TransactionFormVendorSectionView(
             vendor: .constant("Whole Foods"),
             suggestedVendors: ["Whole Foods", "Uber", "Netflix"],
             isLoading: false
@@ -51,8 +51,8 @@ struct AddVendorSectionViewSnapshotTests {
     }
 
     @Test
-    func addVendorSectionView_withSuggestionsOneSelected_dark() {
-        let view = AddVendorSectionView(
+    func transactionFormVendorSectionView_withSuggestionsOneSelected_dark() {
+        let view = TransactionFormVendorSectionView(
             vendor: .constant("Whole Foods"),
             suggestedVendors: ["Whole Foods", "Uber", "Netflix"],
             isLoading: false

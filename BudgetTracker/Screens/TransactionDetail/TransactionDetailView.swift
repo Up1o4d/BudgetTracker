@@ -29,7 +29,7 @@ struct TransactionDetailView: View {
     /// Outlined pill matching the design; opts out of the toolbar's glass background.
     private var editButton: some View {
         Button {
-            // TODO: Present the Edit Transaction sheet once it exists
+            viewModel.editTapped()
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "pencil")
@@ -74,7 +74,8 @@ struct TransactionDetailView: View {
             category: .groceries,
             transactionsProvider: InMemoryTransactionsProvider(),
             categoriesProvider: InMemoryCategoriesProvider(),
-            appSettings: InMemoryAppSettings()
+            appSettings: InMemoryAppSettings(),
+            router: AppRouter()
         ))
     }
 }
