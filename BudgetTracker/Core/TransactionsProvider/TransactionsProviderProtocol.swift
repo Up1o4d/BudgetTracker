@@ -31,4 +31,9 @@ protocol TransactionsProviderProtocol: Sendable {
     /// without writing anything if there is none. On success, re-emits every fetched stream with
     /// its stored filter.
     func updateTransaction(_ transaction: Transaction) async throws
+
+    /// Removes the stored transaction with this id. Throws `ProviderError.notFound(id:)` without
+    /// writing anything if there is none. On success, re-emits every fetched stream with its
+    /// stored filter.
+    func deleteTransaction(id: String) async throws
 }

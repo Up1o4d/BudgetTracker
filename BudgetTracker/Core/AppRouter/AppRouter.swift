@@ -17,7 +17,7 @@ enum AppRoute: Hashable {
 @Observable
 final class AppRouter {
     var presentedSheet: AppSheet? = nil
-    private var selectedTab: Tab = .home
+    private(set) var selectedTab: Tab = .home
     private var paths: [Tab: NavigationPath] = [:]
 
     var selectedTabBinding: Binding<Tab> {

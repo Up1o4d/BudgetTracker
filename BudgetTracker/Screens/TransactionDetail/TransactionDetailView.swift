@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A single transaction: summary card plus a Details card.
+/// A single transaction: summary card, a Details card, and a Delete button.
 struct TransactionDetailView: View {
     @State var viewModel: TransactionDetailViewModel
 
@@ -15,6 +15,9 @@ struct TransactionDetailView: View {
         }
         .screenDefaults()
         .navigationTitle("Transaction") // TODO: Localize
+        // Leaving mid-delete would let the post-delete pop remove the parent screen instead.
+        // Hiding the back button also disables the swipe-back gesture.
+        .navigationBarBackButtonHidden(viewModel.isDeleting)
         .toolbar {
             if viewModel.transaction != nil {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -22,6 +25,10 @@ struct TransactionDetailView: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
+        }
+        .alert("screen.transactionDetail.delete.error.title", isPresented: $viewModel.showDeleteErrorAlert) {
+        } message: {
+            Text("screen.transactionDetail.delete.error.message")
         }
         .task { await viewModel.loadData() }
     }
@@ -44,6 +51,29 @@ struct TransactionDetailView: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .disabled(viewModel.isDeleting)
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive) {
+            viewModel.deleteTapped()
+        } label: {
+            Label(String(localized: "screen.transactionDetail.delete"), systemImage: "trash")
+        }
+        .buttonStyle(DestructiveButtonStyle(isFullWidth: true, isLoading: viewModel.isDeleting))
+        .disabled(viewModel.isDeleting)
+        // Attached to the button (not the screen) so the iOS 26+ popover presentation points at it.
+        .confirmationDialog(
+            viewModel.deleteConfirmationTitle,
+            isPresented: $viewModel.isConfirmingDelete,
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "screen.transactionDetail.delete"), role: .destructive) {
+                Task { await viewModel.confirmDelete() }
+            }
+        } message: {
+            Text("screen.transactionDetail.delete.confirm.message")
+        }
     }
 
     private func content(for transaction: Transaction) -> some View {
@@ -61,6 +91,10 @@ struct TransactionDetailView: View {
                         category: viewModel.category
                     )
                 }
+
+                // Destructive action last, set apart from the content above.
+                deleteButton
+                    .padding(.top, 10)
             }
             .padding(16)
         }

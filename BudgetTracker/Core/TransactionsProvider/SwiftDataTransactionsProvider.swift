@@ -62,6 +62,17 @@ actor SwiftDataTransactionsProvider: TransactionsProviderProtocol {
         await registry.refetchAll()
     }
 
+    func deleteTransaction(id: String) async throws {
+        guard let stored = try fetchStored(ids: [id], limit: 1).first else {
+            throw ProviderError.notFound(id: id)
+        }
+
+        modelContext.delete(stored)
+        try modelContext.save()
+
+        await registry.refetchAll()
+    }
+
     private func fetchStored(ids: [String], limit: Int? = nil) throws -> [StoredTransaction] {
         var descriptor = FetchDescriptor<StoredTransaction>(
             predicate: #Predicate { ids.contains($0.id) }

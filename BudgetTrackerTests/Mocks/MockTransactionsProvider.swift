@@ -9,6 +9,8 @@ final class MockTransactionsProvider: TransactionsProviderProtocol, @unchecked S
     private(set) var transactionsStreamCallCount = 0
     /// Every transaction passed to a successful `updateTransaction(_:)`, in call order.
     private(set) var updatedTransactions: [Transaction] = []
+    /// Every id passed to a successful `deleteTransaction(id:)`, in call order.
+    private(set) var deletedTransactionIds: [String] = []
 
     private struct Subscription {
         let continuation: AsyncStream<DataState<Transaction>>.Continuation
@@ -83,6 +85,17 @@ final class MockTransactionsProvider: TransactionsProviderProtocol, @unchecked S
 
         stubbedTransactions[index] = transaction
         updatedTransactions.append(transaction)
+        reEmitBoundStreams()
+    }
+
+    func deleteTransaction(id: String) async throws {
+        if let error = stubbedError { throw error }
+        guard let index = stubbedTransactions.firstIndex(where: { $0.id == id }) else {
+            throw ProviderError.notFound(id: id)
+        }
+
+        stubbedTransactions.remove(at: index)
+        deletedTransactionIds.append(id)
         reEmitBoundStreams()
     }
 

@@ -19,10 +19,20 @@ final class TransactionDetailViewModel {
     private(set) var transactionsState: DataState<Transaction>
     private(set) var categoriesState: DataState<Category> = .init()
 
+    var isConfirmingDelete = false
+    private(set) var isDeleting = false
+    var showDeleteErrorAlert = false
+    /// The tab this screen was on when Delete was tapped, so the pop after deleting targets this
+    /// screen's own stack even if the user switches tabs while the delete is in flight.
+    private var deletionTab: Tab?
+    /// Held while (and after) deleting: the delete makes the stream emit `[]` before the pop
+    /// completes, and without this the screen would flash "not found" on its way out.
+    private var pendingDeletion: Transaction?
+
     /// `nil` only once a successful fetch no longer finds the transaction. Failed refreshes keep
     /// the last-known (or seeded) value, since emissions carry last-known data.
     var transaction: Transaction? {
-        transactionsState.data.first
+        pendingDeletion ?? transactionsState.data.first
     }
 
     /// Resolved from the categories stream so it follows a change of `categoryId`. Until
@@ -68,8 +78,39 @@ final class TransactionDetailViewModel {
 
     /// Opens the transaction form in edit mode for what the screen currently shows.
     func editTapped() {
-        guard let transaction else { return }
+        guard let transaction, !isDeleting else { return }
         router.presentedSheet = .editTransaction(transaction, category)
+    }
+
+    var deleteConfirmationTitle: String {
+        guard let transaction else { return "" }
+        let amount = transaction.amount.formatted(.currency(code: currency))
+        // "Delete %1$@ at %2$@?" — positional so translations can reorder amount and vendor.
+        return String(format: String(localized: "screen.transactionDetail.delete.confirm.title"), amount, transaction.vendor)
+    }
+
+    func deleteTapped() {
+        deletionTab = router.selectedTab
+        isConfirmingDelete = true
+    }
+
+    /// Deletes, then pops back. `notFound` counts as success: the transaction is already gone.
+    func confirmDelete() async {
+        guard let transaction, !isDeleting else { return }
+        pendingDeletion = transaction
+        isDeleting = true
+        defer { isDeleting = false }
+
+        do {
+            try await transactionsProvider.deleteTransaction(id: transaction.id)
+        } catch ProviderError.notFound {
+            // Already deleted elsewhere — fall through to the pop.
+        } catch {
+            pendingDeletion = nil
+            showDeleteErrorAlert = true
+            return
+        }
+        router.pop(tab: deletionTab)
     }
 
     /// The screen is already showing the seed, so nothing waits on this; it subscribes both

@@ -141,6 +141,15 @@ actor InMemoryTransactionsProvider: TransactionsProviderProtocol {
         await registry.refetchAll()
     }
 
+    func deleteTransaction(id: String) async throws {
+        await simulatedLatency()
+        guard transactionsDict.removeValue(forKey: id) != nil else {
+            throw ProviderError.notFound(id: id)
+        }
+
+        await registry.refetchAll()
+    }
+
     /// Simulates a slow network read: the `simulatedLatency` await is the suspension point that makes the
     /// per-uuid generation supersede in `DataStreamRegistry.fetch` observable — a second fetch can
     /// start (and bump the generation) while an earlier one is parked here.

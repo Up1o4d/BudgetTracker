@@ -16,6 +16,8 @@ import Testing
 ///   already stored, or repeated within the batch, throws `ProviderError.alreadyExists` and writes
 ///   nothing. `updateTransaction(_:)` replaces an existing transaction in place, throws
 ///   `ProviderError.notFound` for an unknown id, and re-emits like any other write.
+///   `deleteTransaction(id:)` removes an existing transaction, throws `ProviderError.notFound`
+///   for an unknown id, re-emits, and frees the id for a later add.
 struct TransactionsProviderContractTests {
     enum ProviderKind: String, CaseIterable {
         case swiftData
@@ -269,6 +271,73 @@ struct TransactionsProviderContractTests {
         try await provider.updateTransaction(recategorized)
         let afterRecategorize = try #require(await iterator.nextSettled())
         #expect(afterRecategorize.data.isEmpty)
+    }
+
+    // MARK: - deleteTransaction(id:)
+
+    @Test(arguments: ProviderKind.allCases)
+    func deleteTransaction_withExistingId_removesOnlyThatTransaction(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        let vendor = uniqueVendor("Vendor")
+        let doomed = Transaction(id: UUID().uuidString, amount: 10, vendor: vendor, categoryId: Category.groceries.id, date: .now)
+        let kept = Transaction(id: UUID().uuidString, amount: 20, vendor: vendor, categoryId: Category.dining.id, date: .now)
+        try await provider.addTransactions([doomed, kept])
+
+        try await provider.deleteTransaction(id: doomed.id)
+
+        let result = try await fetch(provider, filter: TransactionFilter(vendorSubstring: vendor))
+        #expect(result == [kept])
+    }
+
+    @Test(arguments: ProviderKind.allCases)
+    func deleteTransaction_withUnknownId_throwsNotFoundAndLeavesStoreUnchanged(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        let vendor = uniqueVendor("Vendor")
+        let existing = Transaction(id: UUID().uuidString, amount: 10, vendor: vendor, categoryId: Category.groceries.id, date: .now)
+        try await provider.addTransactions([existing])
+        let unknownId = UUID().uuidString
+
+        await #expect(throws: ProviderError.notFound(id: unknownId)) {
+            try await provider.deleteTransaction(id: unknownId)
+        }
+
+        let result = try await fetch(provider, filter: TransactionFilter(vendorSubstring: vendor))
+        #expect(result == [existing])
+    }
+
+    @Test(arguments: ProviderKind.allCases)
+    func deleteTransaction_reEmitsStoredFilterScopeWithoutDeletedRow(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        let vendor = uniqueVendor("Vendor")
+        let filter = TransactionFilter(categoryIds: [Category.groceries.id], vendorSubstring: vendor)
+        let doomed = Transaction(id: UUID().uuidString, amount: 10, vendor: vendor, categoryId: Category.groceries.id, date: .now)
+        let kept = Transaction(id: UUID().uuidString, amount: 20, vendor: vendor, categoryId: Category.groceries.id, date: .now)
+        try await provider.addTransactions([doomed, kept])
+
+        let (stream, uuid) = await provider.transactionsStream()
+        var iterator = stream.makeAsyncIterator()
+        _ = await provider.fetchTransactions(uuid: uuid, filter: filter)
+        let initial = try #require(await iterator.nextSettled())
+        #expect(Set(initial.data.map(\.id)) == Set([doomed.id, kept.id]))
+
+        try await provider.deleteTransaction(id: doomed.id)
+
+        let reEmit = try #require(await iterator.nextSettled())
+        #expect(reEmit.data == [kept])
+    }
+
+    @Test(arguments: ProviderKind.allCases)
+    func deleteTransaction_thenAddSameId_succeeds(kind: ProviderKind) async throws {
+        let provider = try makeProvider(kind)
+        let vendor = uniqueVendor("Vendor")
+        let transaction = Transaction(id: UUID().uuidString, amount: 10, vendor: vendor, categoryId: Category.groceries.id, date: .now)
+        try await provider.addTransactions([transaction])
+        try await provider.deleteTransaction(id: transaction.id)
+
+        try await provider.addTransactions([transaction])
+
+        let result = try await fetch(provider, filter: TransactionFilter(vendorSubstring: vendor))
+        #expect(result == [transaction])
     }
 
     // MARK: - fetchTransactions(uuid:filter:) — transactionIds

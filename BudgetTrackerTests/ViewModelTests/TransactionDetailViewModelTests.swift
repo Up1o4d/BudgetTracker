@@ -1,5 +1,7 @@
 @testable import BudgetTracker
 import Foundation
+import struct SwiftUI.Binding
+import struct SwiftUI.NavigationPath
 import Testing
 
 struct TransactionDetailViewModelTests {
@@ -191,6 +193,99 @@ struct TransactionDetailViewModelTests {
         sut.editTapped()
 
         #expect(router.presentedSheet == nil)
+    }
+
+    // MARK: - Delete
+
+    @Test
+    func deleteTapped_showsConfirmation() {
+        sut.deleteTapped()
+
+        #expect(sut.isConfirmingDelete)
+    }
+
+    @Test
+    func confirmDelete_deletesTransactionAndPopsOwnTab() async {
+        transactionsProvider.stubbedTransactions = [seed]
+        pushDetailOnActivity()
+
+        sut.deleteTapped()
+        await sut.confirmDelete()
+
+        #expect(transactionsProvider.deletedTransactionIds == [seed.id])
+        #expect(pathCount(.activity) == 0)
+        #expect(sut.isDeleting == false)
+    }
+
+    @Test
+    func confirmDelete_tabSwitchedAfterTap_popsTabFromTapTime() async {
+        transactionsProvider.stubbedTransactions = [seed]
+        pushDetailOnActivity()
+        router.push(AppRoute.transactionDetail(transaction: seed, category: .groceries), on: .home)
+
+        sut.deleteTapped()
+        router.selectedTabBinding.wrappedValue = .home
+        await sut.confirmDelete()
+
+        #expect(pathCount(.activity) == 0)
+        #expect(pathCount(.home) == 1)
+    }
+
+    @Test
+    func confirmDelete_keepsShowingTransactionAfterStreamEmitsEmpty() async {
+        transactionsProvider.stubbedTransactions = [seed]
+        await sut.loadData()
+        await waitUntil { sut.transactionsState.data == [seed] }
+
+        sut.deleteTapped()
+        await sut.confirmDelete()
+        await waitUntil { sut.transactionsState.data.isEmpty }
+
+        #expect(sut.transaction == seed)
+    }
+
+    @Test
+    func confirmDelete_notFound_stillPops() async {
+        pushDetailOnActivity()
+
+        sut.deleteTapped()
+        await sut.confirmDelete()
+
+        #expect(transactionsProvider.deletedTransactionIds.isEmpty)
+        #expect(pathCount(.activity) == 0)
+        #expect(sut.showDeleteErrorAlert == false)
+    }
+
+    @Test
+    func confirmDelete_failure_showsAlertAndStays() async {
+        transactionsProvider.stubbedTransactions = [seed]
+        transactionsProvider.stubbedError = NSError(domain: "test", code: 0)
+        pushDetailOnActivity()
+
+        sut.deleteTapped()
+        await sut.confirmDelete()
+
+        #expect(sut.showDeleteErrorAlert)
+        #expect(pathCount(.activity) == 1)
+        #expect(sut.transaction == seed)
+        #expect(sut.isDeleting == false)
+    }
+
+    @Test
+    func deleteConfirmationTitle_includesAmountAndVendor() {
+        let amount = seed.amount.formatted(.currency(code: sut.currency))
+
+        #expect(sut.deleteConfirmationTitle.contains(amount))
+        #expect(sut.deleteConfirmationTitle.contains(seed.vendor))
+    }
+
+    private func pushDetailOnActivity() {
+        router.selectedTabBinding.wrappedValue = .activity
+        router.push(AppRoute.transactionDetail(transaction: seed, category: .groceries), on: .activity)
+    }
+
+    private func pathCount(_ tab: Tab) -> Int {
+        router.navigationPathBinding(for: tab).wrappedValue.count
     }
 
     // MARK: - deinit

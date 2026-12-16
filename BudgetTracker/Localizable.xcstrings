@@ -500,6 +500,91 @@
         }
       }
     },
+    "screen.transactionDetail.delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete transaction"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izbriši transakcijo"
+          }
+        }
+      }
+    },
+    "screen.transactionDetail.delete.confirm.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's removed from your totals and budgets."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstranjena bo iz vaših vsot in proračunov."
+          }
+        }
+      }
+    },
+    "screen.transactionDetail.delete.confirm.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %1$@ at %2$@?"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izbrišem %1$@ pri %2$@?"
+          }
+        }
+      }
+    },
+    "screen.transactionDetail.delete.error.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please try again."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poskusite znova."
+          }
+        }
+      }
+    },
+    "screen.transactionDetail.delete.error.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete transaction"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transakcije ni bilo mogoče izbrisati"
+          }
+        }
+      }
+    },
     "screen.transactionDetail.details.title" : {
       "extractionState" : "manual",
       "localizations" : {
