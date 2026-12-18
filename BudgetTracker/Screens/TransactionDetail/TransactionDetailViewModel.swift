@@ -14,12 +14,12 @@ final class TransactionDetailViewModel {
 
     private var transactionsObserverTask: Task<Void, Never>?
     private var categoriesObserverTask: Task<Void, Never>?
+    private var deleteTask: Task<Void, Never>?
     private var transactionStreamUUID: UUID?
     private var categoryStreamUUID: UUID?
     private(set) var transactionsState: DataState<Transaction>
     private(set) var categoriesState: DataState<Category> = .init()
 
-    var isConfirmingDelete = false
     private(set) var isDeleting = false
     var showDeleteErrorAlert = false
     /// The tab this screen was on when Delete was tapped, so the pop after deleting targets this
@@ -74,6 +74,7 @@ final class TransactionDetailViewModel {
     isolated deinit {
         transactionsObserverTask?.cancel()
         categoriesObserverTask?.cancel()
+        deleteTask?.cancel()
     }
 
     /// Opens the transaction form in edit mode for what the screen currently shows.
@@ -82,16 +83,29 @@ final class TransactionDetailViewModel {
         router.presentedSheet = .editTransaction(transaction, category)
     }
 
-    var deleteConfirmationTitle: String {
+    var deleteConfirmationMessage: String {
         guard let transaction else { return "" }
         let amount = transaction.amount.formatted(.currency(code: currency))
-        // "Delete %1$@ at %2$@?" — positional so translations can reorder amount and vendor.
-        return String(format: String(localized: "screen.transactionDetail.delete.confirm.title"), amount, transaction.vendor)
+        // "%1$@ at %2$@ will be removed…" — positional so translations can reorder amount and vendor.
+        return String(format: String(localized: "screen.transactionDetail.delete.confirm.message"), amount, transaction.vendor)
     }
 
+    /// Asks for confirmation through the shared confirmation sheet; confirming starts the delete.
     func deleteTapped() {
+        guard transaction != nil, !isDeleting else { return }
         deletionTab = router.selectedTab
-        isConfirmingDelete = true
+        router.presentConfirmation(ConfirmationRequest(
+            title: String(localized: "screen.transactionDetail.delete.confirm.title"),
+            message: deleteConfirmationMessage,
+            confirmTitle: String(localized: "screen.transactionDetail.delete.confirm.action"),
+            confirmSystemImage: "trash",
+            role: .destructive,
+            onConfirm: { [weak self] in self?.startDelete() }
+        ))
+    }
+
+    private func startDelete() {
+        deleteTask = Task { [weak self] in await self?.confirmDelete() }
     }
 
     /// Deletes, then pops back. `notFound` counts as success: the transaction is already gone.

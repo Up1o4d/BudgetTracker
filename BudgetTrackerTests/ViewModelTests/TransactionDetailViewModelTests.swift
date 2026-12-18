@@ -198,10 +198,41 @@ struct TransactionDetailViewModelTests {
     // MARK: - Delete
 
     @Test
-    func deleteTapped_showsConfirmation() {
+    func deleteTapped_presentsDestructiveConfirmation() throws {
         sut.deleteTapped()
 
-        #expect(sut.isConfirmingDelete)
+        let request = try #require(presentedConfirmation())
+        #expect(request.title == String(localized: "screen.transactionDetail.delete.confirm.title"))
+        #expect(request.message == sut.deleteConfirmationMessage)
+        #expect(request.role == .destructive)
+        #expect(transactionsProvider.deletedTransactionIds.isEmpty)
+    }
+
+    @Test
+    func deleteTapped_thenConfirm_deletesAndPops() async {
+        transactionsProvider.stubbedTransactions = [seed]
+        pushDetailOnActivity()
+
+        sut.deleteTapped()
+        router.resolveConfirmation(confirmed: true)
+
+        await waitUntil { pathCount(.activity) == 0 }
+        #expect(transactionsProvider.deletedTransactionIds == [seed.id])
+        #expect(router.presentedSheet == nil)
+    }
+
+    @Test
+    func deleteTapped_thenCancel_doesNotDelete() async {
+        transactionsProvider.stubbedTransactions = [seed]
+        pushDetailOnActivity()
+
+        sut.deleteTapped()
+        router.resolveConfirmation(confirmed: false)
+
+        #expect(router.presentedSheet == nil)
+        #expect(transactionsProvider.deletedTransactionIds.isEmpty)
+        #expect(pathCount(.activity) == 1)
+        #expect(sut.isDeleting == false)
     }
 
     @Test
@@ -272,16 +303,21 @@ struct TransactionDetailViewModelTests {
     }
 
     @Test
-    func deleteConfirmationTitle_includesAmountAndVendor() {
+    func deleteConfirmationMessage_includesAmountAndVendor() {
         let amount = seed.amount.formatted(.currency(code: sut.currency))
 
-        #expect(sut.deleteConfirmationTitle.contains(amount))
-        #expect(sut.deleteConfirmationTitle.contains(seed.vendor))
+        #expect(sut.deleteConfirmationMessage.contains(amount))
+        #expect(sut.deleteConfirmationMessage.contains(seed.vendor))
     }
 
     private func pushDetailOnActivity() {
         router.selectedTabBinding.wrappedValue = .activity
         router.push(AppRoute.transactionDetail(transaction: seed, category: .groceries), on: .activity)
+    }
+
+    private func presentedConfirmation() -> ConfirmationRequest? {
+        guard case let .confirmation(request) = router.presentedSheet else { return nil }
+        return request
     }
 
     private func pathCount(_ tab: Tab) -> Int {

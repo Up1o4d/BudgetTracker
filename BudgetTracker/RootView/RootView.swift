@@ -60,6 +60,12 @@ struct RootView: View {
                             appSettings: viewModel.appDependencies.appSettings,
                             onSaved: { router.presentedSheet = nil }
                         ))
+                    case let .confirmation(request):
+                        ConfirmationSheetView(
+                            request: request,
+                            onConfirm: { router.resolveConfirmation(confirmed: true) },
+                            onCancel: { router.resolveConfirmation(confirmed: false) }
+                        )
                     }
                 }
             case .error:

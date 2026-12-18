@@ -62,18 +62,6 @@ struct TransactionDetailView: View {
         }
         .buttonStyle(DestructiveButtonStyle(isFullWidth: true, isLoading: viewModel.isDeleting))
         .disabled(viewModel.isDeleting)
-        // Attached to the button (not the screen) so the iOS 26+ popover presentation points at it.
-        .confirmationDialog(
-            viewModel.deleteConfirmationTitle,
-            isPresented: $viewModel.isConfirmingDelete,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "screen.transactionDetail.delete"), role: .destructive) {
-                Task { await viewModel.confirmDelete() }
-            }
-        } message: {
-            Text("screen.transactionDetail.delete.confirm.message")
-        }
     }
 
     private func content(for transaction: Transaction) -> some View {

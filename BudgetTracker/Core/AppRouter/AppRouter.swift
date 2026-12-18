@@ -4,6 +4,7 @@ enum AppSheet: Identifiable, Hashable {
     case addTransaction
     case editBudget
     case editTransaction(Transaction, Category)
+    case confirmation(ConfirmationRequest)
 
     var id: Self { self }
 }
@@ -52,7 +53,34 @@ final class AppRouter {
     var presentedSheetBinding: Binding<AppSheet?> {
         Binding(
             get: { self.presentedSheet },
-            set: { self.presentedSheet = $0 }
+            set: { newValue in
+                // An interactive dismiss (swipe-down) of a confirmation counts as cancel.
+                if newValue == nil, case .confirmation = self.presentedSheet {
+                    self.resolveConfirmation(confirmed: false)
+                } else {
+                    self.presentedSheet = newValue
+                }
+            }
         )
+    }
+
+    // MARK: - Confirmation
+
+    /// Presents `request` as the confirmation sheet. Uses the single sheet slot, so it can't be
+    /// shown on top of another sheet.
+    func presentConfirmation(_ request: ConfirmationRequest) {
+        presentedSheet = .confirmation(request)
+    }
+
+    /// Dismisses the presented confirmation, then calls its `onConfirm` or `onCancel`.
+    /// Does nothing if no confirmation is presented, so repeated calls fire at most once.
+    func resolveConfirmation(confirmed: Bool) {
+        guard case let .confirmation(request) = presentedSheet else { return }
+        presentedSheet = nil
+        if confirmed {
+            request.onConfirm()
+        } else {
+            request.onCancel()
+        }
     }
 }
