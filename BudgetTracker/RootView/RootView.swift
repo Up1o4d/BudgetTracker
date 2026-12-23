@@ -31,12 +31,14 @@ struct RootView: View {
                         .tag(tab)
                     }
                 }
-                .safeAreaInset(edge: .bottom) {
+                .overlay(alignment: .bottom) {
                     AppTabBar(
                         tabs: Tab.allCases,
                         selectedTab: router.selectedTabBinding,
                         addButtonAction: { router.presentedSheet = .addTransaction }
                     )
+                    // Stay put and let the keyboard cover the bar, like a system tab bar.
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
                 }
                 .sheet(item: router.presentedSheetBinding) { sheet in
                     switch sheet {
