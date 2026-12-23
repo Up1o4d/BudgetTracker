@@ -46,4 +46,18 @@ struct AppTextFieldSnapshotTests {
             .frame(width: 350)
         assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .dark)))
     }
+
+    @Test
+    func appTextField_withIconAndInsertedText_light() {
+        let view = AppTextField(iconSystemName: "magnifyingglass", placeholderText: "Lorem Ipsum", text: .constant("Inserted text"))
+            .frame(width: 350)
+        assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .light)))
+    }
+
+    @Test
+    func appTextField_withIconAndInsertedText_dark() {
+        let view = AppTextField(iconSystemName: "magnifyingglass", placeholderText: "Lorem Ipsum", text: .constant("Inserted text"))
+            .frame(width: 350)
+        assertSnapshot(of: view, as: .image(traits: .init(userInterfaceStyle: .dark)))
+    }
 }
