@@ -72,6 +72,7 @@ struct MonthCategorySpendingView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 0)
+        .contentMargins(.bottom, 16, for: .scrollContent)
     }
 }
 

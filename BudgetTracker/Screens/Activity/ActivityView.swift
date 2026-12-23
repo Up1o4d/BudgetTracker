@@ -85,6 +85,7 @@ struct ActivityView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 0)
+        .contentMargins(.bottom, 16, for: .scrollContent)
         .overlay {
             if viewModel.transactionsState.loadingState == .loading {
                 ProgressView()
