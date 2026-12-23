@@ -67,6 +67,14 @@ The screenshots above come from a UI test (`ReadmeScreenshotTests`) that drives 
 ./scripts/capture-screenshots.sh
 ```
 
+### Regenerating the app icon
+
+The app icon is drawn in SwiftUI (`AppIconView`) and rendered into the asset catalog's light, dark and tinted slots by a unit test (`AppIconExportTests`):
+
+```bash
+./scripts/render-app-icon.sh
+```
+
 ## Roadmap
 
 - [ ] Finish the Month Category Spending screen (currently a placeholder)
