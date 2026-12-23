@@ -56,8 +56,8 @@ struct MonthCategorySpendingView: View {
                                 )
                                 .padding(.vertical, 13)
                                 .padding(.horizontal, 16)
+                                .contentShape(Rectangle())
                             }
-                            .contentShape(Rectangle())
                             .buttonStyle(.plain)
                         }
                     } header: {
